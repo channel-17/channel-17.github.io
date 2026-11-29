@@ -3886,8 +3886,8 @@ function ensureTawnyaProfileOverlay() {
               <article class="c17-arrest-record">
                 <header><span>WORCESTER COUNTY, MASSACHUSETTS</span><b>AGE 20</b></header>
                 <div class="c17-arrest-image-pair">
-                  <div class="c17-arrest-asset-bay"><span>FRONT</span><small>T.WORCESTER.FRONT.PNG</small></div>
-                  <div class="c17-arrest-asset-bay"><span>SIDE</span><small>T.WORCESTER.SIDE.PNG</small></div>
+                  <button type="button" class="c17-arrest-asset-bay c17-arrest-asset-live" data-c17-arrest-photo data-src="T.Worcester.Front.PNG" data-label="Tawnya Grey Worcester County front booking image" aria-label="Enlarge Tawnya Grey Worcester County front booking image"><img src="T.Worcester.Front.PNG" alt="Tawnya Grey Worcester County front booking image"></button>
+                  <button type="button" class="c17-arrest-asset-bay c17-arrest-asset-live" data-c17-arrest-photo data-src="T.Worcester.Side.PNG" data-label="Worcester County record doodle" aria-label="Enlarge Worcester County record doodle"><img src="T.Worcester.Side.PNG" alt="Worcester County record doodle"></button>
                 </div>
                 <div class="c17-arrest-detail-row">
                   <div class="c17-arrest-badge-bay c17-arrest-badge-live"><img src="T.Worcester.Badge.PNG" alt="Worcester County booking badge"></div>
