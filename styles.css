@@ -12180,7 +12180,7 @@ body.employment-open { overflow:hidden; }
 
 /* BUILD 149 — TAWNYA LEGAL LIVE ASSETS
    Only approved repo assets are wired here.
-   Worcester remains placeholder-only until its actual files exist in the repo. */
+   Worcester front and side use the same live asset styling. */
 .c17-arrest-asset-bay.c17-arrest-asset-live,
 .c17-arrest-badge-bay.c17-arrest-badge-live {
   padding:0 !important;
