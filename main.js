@@ -5885,10 +5885,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
   const holderName = document.createElement('span');
   holderName.className = 'golden-engraved-name';
   holderName.textContent = `${currentHolder.strain} | ${currentHolder.brand}`;
-  const holderCompany = document.createElement('small');
-  holderCompany.className = 'golden-engraved-company';
-  holderCompany.textContent = currentHolder.company;
-  holder.append(holderName, holderCompany);
+  holder.appendChild(holderName);
   holder.hidden = false;
   holder.removeAttribute('aria-hidden');
   const menu = document.createElement('button');
@@ -5958,9 +5955,9 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
     art.style.height = `${trophy.naturalHeight*scale}px`;
     const baseSize = width * .031;
     holder.style.fontSize = `${baseSize}px`;
-    // Fit both lines to the original plaque, including future long names.
+    // Fit the inscription to the original plaque, including future long names.
     for (let size = baseSize; size > width * .012 &&
-      (holderName.scrollWidth > holder.clientWidth || holderCompany.scrollWidth > holder.clientWidth); ) {
+      holderName.scrollWidth > holder.clientWidth; ) {
       size -= .25;
       holder.style.fontSize = `${size}px`;
     }
