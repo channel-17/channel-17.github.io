@@ -15264,11 +15264,10 @@ html.c17-trust-entered #signalGhost {display:none!important;}
 #goldenRoachOverlay .golden-roach-object {position:relative;max-width:100%;max-height:100%;}
 #goldenRoachOverlay .golden-roach-trophy {display:block;width:100%;height:100%;object-fit:contain;filter:none;}
 #goldenRoachOverlay .golden-roach-holder {
-  position:absolute;left:46%;top:76.1%;width:42%;margin:0;padding:0;
-  transform:translate(-50%,-50%) rotate(-.5deg);text-align:center;
-  font-family:PothNotes,"Chalkboard SE",cursive;font-weight:400;line-height:1.08;letter-spacing:0;
-  color:#2a1405;text-shadow:-.5px -.7px 0 #150900,.6px .9px 0 #ffe8a9;
-  -webkit-text-stroke:.2px #3e210b;pointer-events:none;
+  position:absolute;left:46%;top:76.1%;width:43%;margin:0;padding:0;
+  transform:translate(-50%,-50%) rotate(0deg);text-align:center;
+  font-size:12px;line-height:1.12;pointer-events:none;
+
 }
 #goldenRoachOverlay .golden-roach-history-button {
   position:absolute;left:74.5%;right:auto;top:76.1%;transform:translate(-50%,-50%);
@@ -15286,14 +15285,8 @@ html.c17-trust-entered #signalGhost {display:none!important;}
   position:fixed;inset:0;z-index:3;overflow-y:auto;overflow-x:hidden;
   overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom;
   padding:max(96px,calc(env(safe-area-inset-top) + 72px)) max(26px,7vw) max(100px,env(safe-area-inset-bottom));
-  color:#291304;background:#96631e;box-shadow:none;isolation:isolate;
+  color:#291304;background:#96631e url("GR.Winners.Gold.PNG") center top / 100% auto repeat-y local;box-shadow:none;isolation:isolate;
   scrollbar-width:thin;scrollbar-color:#5b3514 #9f6b25;
-}
-/* Fixed photographic metal continues behind every scroll position; no plate edge or studs. */
-#goldenRoachOverlay .golden-roach-history::before {
-  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:1;
-  background-image:linear-gradient(100deg,#180b0026,transparent 22%,#fff0ba12 54%,#1b0b0030),url("GR.Winners.Gold.PNG");
-  background-size:cover;background-position:center;background-repeat:no-repeat;
 }
 #goldenRoachOverlay .golden-roach-history-back {
   position:fixed;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));
@@ -15301,51 +15294,23 @@ html.c17-trust-entered #signalGhost {display:none!important;}
   color:#291304;font:38px/1 Georgia,serif;text-shadow:-.5px -.7px 0 #1c0b00,.6px 1px 0 #ffe3a2;cursor:pointer;
 }
 #goldenRoachOverlay .golden-roach-close {z-index:5;}
-#goldenRoachOverlay .golden-roach-winners {position:relative;display:block;list-style:none;width:100%;max-width:960px;margin:0 auto;padding:0;}
-#goldenRoachOverlay .golden-roach-winner {
-  display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:25px 0 32px;margin:0;
-  font-family:PothNotes,"Chalkboard SE",cursive;font-size:clamp(23px,4.6vw,44px);font-weight:400;line-height:1.35;
-  color:#291304;text-shadow:-.6px -.8px 0 #160900,.7px 1.1px 0 #ffe3a2;
-  -webkit-text-stroke:.25px #351908;transform:rotate(-.35deg);
-}
-#goldenRoachOverlay .golden-roach-winner:nth-child(even) {transform:rotate(.3deg);}
-#goldenRoachOverlay .golden-engraved-name {overflow-wrap:anywhere;}
-#goldenRoachOverlay .golden-engraved-tallies {display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;}
-#goldenRoachOverlay .golden-tally {width:1.2em;height:1.1em;filter:drop-shadow(.6px 1px 0 #ffe3a2);}
-#goldenRoachOverlay .golden-roach-origin {display:block;flex-basis:100%;font:inherit;font-size:.55em;opacity:1;margin:0;-webkit-text-stroke:0;}
-#goldenRoachOverlay button:focus-visible {outline:2px solid #ffe5a7;outline-offset:3px;}
-@media(prefers-reduced-motion:reduce) {#goldenRoachOverlay .golden-roach-winner{transform:none;}}
-
-/* Fine trophy lettering: bronze recess, directional metal bevel. */
-
-@font-face{font-family:RoachEngraving;src:url("GR.Engraved.Script.ttf") format("truetype");font-display:swap;font-weight:400;}
-#goldenRoachOverlay .golden-roach-holder{font-family:RoachEngraving,cursive;font-size:16px;color:#241000;text-shadow:-.5px -1px 0 #160800,.7px 1px 0 #f9d98e;-webkit-text-stroke:.15px #301600;}
-#goldenRoachOverlay .golden-roach-history{padding:90px clamp(20px,5vw,64px) 80px;}
-#goldenRoachOverlay .golden-roach-history::before{background-image:url("GR.Winners.Gold.PNG");background-size:cover;}
-#goldenRoachOverlay .golden-roach-winners{max-width:780px;}
-#goldenRoachOverlay .golden-roach-winner{display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center;gap:12px;padding:20px 0 24px;font:400 clamp(30px,7.8vw,52px)/1.12 RoachEngraving,cursive;transform:none;color:#281303;text-shadow:-.55px -.85px 0 #120600,.7px 1.15px 0 #ffe2a0;-webkit-text-stroke:.22px #381b05;}
-#goldenRoachOverlay .golden-roach-winner:nth-child(even){transform:none;}
-#goldenRoachOverlay .golden-winner-text{min-width:0;}
-#goldenRoachOverlay .golden-engraved-name{display:block;overflow-wrap:normal;}
-#goldenRoachOverlay .golden-engraved-company{display:block;font:inherit;font-size:.71em;line-height:1.25;margin-top:7px;}
-#goldenRoachOverlay .golden-engraved-tallies{display:flex;align-items:center;justify-content:center;gap:4px;}
-#goldenRoachOverlay .golden-tally{width:40px;height:41px;filter:drop-shadow(.7px 1.2px 0 #ffe2a0) drop-shadow(-.4px -.5px 0 #120600);}
-
-#goldenRoachOverlay .golden-roach-holder,
+#goldenRoachOverlay .golden-roach-winners {position:relative;display:block;list-style:none;width:100%;max-width:780px;margin:0 auto;padding:0;}
+#goldenRoachOverlay .golden-roach-winner {display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center;gap:12px;padding:22px 0 28px;margin:0;font-size:clamp(21px,5.5vw,42px);}
+#goldenRoachOverlay .golden-winner-text {min-width:0;}
 #goldenRoachOverlay .golden-engraved-name,
 #goldenRoachOverlay .golden-engraved-company {
-  color:#694016;
-  -webkit-text-stroke:0;
-  text-shadow:none;
-  background:linear-gradient(175deg,#311800 0%,#5a3510 32%,#b8873c 49%,#4b2907 64%,#78491a 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  filter:drop-shadow(-.45px -.65px 0 #2a1605) drop-shadow(.7px 1px 0 #ffe4a0);
-  font-synthesis:none;
+  display:block;font-family:Georgia,"Times New Roman",serif;font-weight:700;font-style:normal;
+  color:#3c210b;letter-spacing:.025em;line-height:1.18;
+  text-shadow:0 .65px 0 #ffe4a0,0 -.45px 0 #1c0d02;
+  overflow-wrap:anywhere;
 }
-#goldenRoachOverlay .golden-roach-winner{color:#694016;text-shadow:none;-webkit-text-stroke:0;font-size:clamp(31px,8vw,54px);}
-#goldenRoachOverlay .golden-engraved-company{font-size:.69em;}
-#goldenRoachOverlay .golden-roach-holder{line-height:1.2;}
-#goldenRoachOverlay .golden-tally{color:#5f3810;filter:drop-shadow(-.35px -.5px 0 #271202) drop-shadow(.6px .9px 0 #ffe1a0);}
+#goldenRoachOverlay .golden-engraved-company {font-size:.68em;margin-top:.28em;font-weight:600;}
+#goldenRoachOverlay .golden-roach-holder .golden-engraved-name,
+#goldenRoachOverlay .golden-roach-holder .golden-engraved-company {white-space:nowrap;overflow-wrap:normal;}
+#goldenRoachOverlay .golden-engraved-tallies {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;}
+#goldenRoachOverlay .golden-tally {width:40px;height:41px;color:#3c210b;filter:drop-shadow(0 .7px 0 #ffe4a0);}
+#goldenRoachOverlay button:focus-visible {outline:2px solid #ffe5a7;outline-offset:3px;}
+@media(prefers-reduced-motion:reduce) {#goldenRoachOverlay .golden-roach-winner{transform:none;}}
 
 
 /* Matched marker-wall repair — external image assets, 2026-11-08. */
@@ -15433,19 +15398,6 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 .c17-ink-actions {bottom:max(157px,calc(env(safe-area-inset-bottom) + 147px));}
 .c17-wall-status {bottom:max(64px,env(safe-area-inset-bottom));}
 .c17-ink-choice,.c17-marker-toggle { -webkit-tap-highlight-color:transparent; }
-/* Keep each winner and its maker as a compact two-line entry on phones. */
-#goldenRoachOverlay .golden-engraved-name{font-size:.88em;}
-
-/* Recessed cuts: all shading stays inside the glyph, without an exterior outline. */
-#goldenRoachOverlay .golden-roach-holder,
-#goldenRoachOverlay .golden-engraved-name,
-#goldenRoachOverlay .golden-engraved-company {
- background:none;-webkit-background-clip:initial;background-clip:initial;
- color:#503014;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;
- text-shadow:none;filter:url(#grRecessedCut);
-}
-#goldenRoachOverlay .golden-tally{color:#503014;filter:url(#grRecessedCut);}
-
 /* C17 — Honorable Mentions and X-ray photo placement. Existing Friends List untouched. */
 .c17-honorable-mentions { width:100%; margin:10px 0 18px; border:1px solid rgba(130,199,255,.28); background:rgba(6,31,76,.52); color:#e8f6ff; }
 .c17-honorable-mentions > summary { display:flex; align-items:center; justify-content:space-between; padding:13px 15px; cursor:pointer; list-style:none; color:#b8e4ff; font:900 .72rem/1.3 "Courier New",monospace; letter-spacing:1px; }
