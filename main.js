@@ -5867,7 +5867,9 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
   const holder = document.getElementById('goldenRoachHolder');
   if (!stage || !trophy || !holder) return;
   // Newest winning appearance first. null means unconfirmed, never zero wins.
-  // Update this list by hand after the show; no dates, scores or review archive.
+  // GOLDEN ROACH — ONLY WINNER UPDATE LOCATION. Add a new winner at the top.
+  // Repeat winner: move its existing entry to the top and increment wins.
+  // Keep all previous entries; trophy and wall both read this list.
   const winners = [
     {strain:'Blue Dream', brand:'Fog Cutter', company:'Baked Beans Farm', wins:1},
     {strain:'Coughy Cake', brand:'MAC', company:'Mass Alternative Care', wins:3},
@@ -5880,7 +5882,13 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
   art.className = 'golden-roach-object';
   stage.appendChild(art);
   art.append(trophy, holder);
-  holder.textContent = `${currentHolder.brand} - ${currentHolder.strain}`;
+  const holderName = document.createElement('span');
+  holderName.className = 'golden-engraved-name';
+  holderName.textContent = `${currentHolder.strain} | ${currentHolder.brand}`;
+  const holderCompany = document.createElement('small');
+  holderCompany.className = 'golden-engraved-company';
+  holderCompany.textContent = currentHolder.company;
+  holder.append(holderName, holderCompany);
   holder.hidden = false;
   holder.removeAttribute('aria-hidden');
   const menu = document.createElement('button');
@@ -5948,7 +5956,14 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
     const width = trophy.naturalWidth*scale;
     art.style.width = `${width}px`;
     art.style.height = `${trophy.naturalHeight*scale}px`;
-    holder.style.fontSize = `${width*.032}px`;
+    const baseSize = width * .031;
+    holder.style.fontSize = `${baseSize}px`;
+    // Fit both lines to the original plaque, including future long names.
+    for (let size = baseSize; size > width * .012 &&
+      (holderName.scrollWidth > holder.clientWidth || holderCompany.scrollWidth > holder.clientWidth); ) {
+      size -= .25;
+      holder.style.fontSize = `${size}px`;
+    }
   }
   function showTrophy(focusMenu = true) {
     history.hidden = true;
