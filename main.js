@@ -5533,7 +5533,13 @@ function c17PlaceRoach() {
       const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);
       const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
       let left=canvas.width,right=-1,top=canvas.height,bottom=-1;
-      for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++)if(pixels[(y*canvas.width+x)*4+3]>24){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+      // Center the illuminated roach, not the nearly black translucent PNG padding.
+      for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
+        const i=(y*canvas.width+x)*4;
+        if(pixels[i+3]<=24) continue;
+        top=Math.min(top,y);bottom=Math.max(bottom,y);
+        if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>35){left=Math.min(left,x);right=Math.max(right,x);}
+      }
       if(right<left) return;
       const size=img.getBoundingClientRect();
       const fit=Math.min(size.width/canvas.width,size.height/canvas.height);
