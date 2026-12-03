@@ -9267,29 +9267,28 @@ html.frost-conquering.tawnya-dossier-open body > .c17-tawnya-profile-overlay.c17
 .c17-control-players img:nth-child(3) {border-color:#8745cc;}
 .c17-control-earth {position:absolute; width:min(88vw,85vh); height:auto; left:54%; top:50%; transform:translate(-50%,-50%);}
 .c17-control-glass {position:absolute; inset:0; background:rgba(0,0,0,.48); z-index:2; pointer-events:none;}
-.c17-control-scanner {position:relative; z-index:3; width:clamp(110px,29vw,160px); aspect-ratio:4/5; background:radial-gradient(ellipse,#08151b 0%,#03070a 72%); border:1px solid #193b49; border-radius:16px; padding:8px; touch-action:none; user-select:none; color:#4bb9d5; overflow:hidden; transition:border-color .18s,background .18s;}
-.c17-control-scanner::before,.c17-control-scanner::after {content:'';position:absolute;inset:6px;border:1px solid currentColor;border-radius:11px;pointer-events:none;opacity:.28;}
-.c17-control-scanner::after {inset:12px;border-style:dashed;opacity:.16;}
-.c17-control-scanner[data-stage="held"],.c17-control-scanner[data-stage="reading"],.c17-control-scanner[data-stage="analysis"] {border-color:#438ca2;}
-.c17-control-scanner svg {display:block;width:100%;height:100%;pointer-events:none;overflow:hidden;}
-.c17-control-ridges {fill:none;stroke:#79d9ef;stroke-width:.85;stroke-linecap:round;opacity:.55;}
-.c17-control-scanner[data-stage="held"] .c17-control-ridges {animation:c17-control-acquire .35s ease-out both;}
-@keyframes c17-control-acquire {from{opacity:0}to{opacity:.55}}
-.c17-control-beam,.c17-control-points,.c17-control-reject {opacity:0;}
-.c17-control-beam rect {fill:#56dfff;opacity:.12;}
-.c17-control-beam path {stroke:#c6f8ff;stroke-width:1.2;}
-.c17-control-scanner[data-stage="reading"] .c17-control-beam {animation:c17-control-sweep 1.05s linear both;}
-@keyframes c17-control-sweep {0%{transform:translateY(0);opacity:0}8%,92%{opacity:1}100%{transform:translateY(150px);opacity:0}}
-.c17-control-scanner[data-stage="analysis"] .c17-control-ridges {opacity:.85;}
-.c17-control-scanner[data-stage="analysis"] .c17-control-points {opacity:1;animation:c17-control-acquire .2s ease-out;}
-.c17-control-points {fill:none;stroke:#d2faff;stroke-width:.7;}
-.c17-control-points path {opacity:.5;}
-.c17-control-scanner[data-stage="denied"] {color:#ff4054;border-color:#a32b40;background:#100407;}
-.c17-control-scanner[data-stage="denied"] .c17-control-ridges {stroke:#ff4054;opacity:.3;}
-.c17-control-scanner[data-stage="denied"] .c17-control-reject {opacity:.9;stroke:#ff4054;stroke-width:1.3;fill:none;}
-.c17-control-result {position:absolute;z-index:4;top:calc(50% + clamp(75px,19vw,110px) + 12px);left:0;right:0;text-align:center;color:#ff4054;font:700 clamp(14px,4vw,22px)/1.4 monospace;pointer-events:none;}
-.c17-control-result small {display:block;font-size:.65em;}
-@media(prefers-reduced-motion:reduce){.c17-control-scanner .c17-control-ridges,.c17-control-scanner .c17-control-beam,.c17-control-scanner .c17-control-points{animation:none}.c17-control-scanner[data-stage="reading"] .c17-control-beam{opacity:1;transform:translateY(75px);}}
+/* CONTROL R2: red-only elongated tentacle contact portal. */
+.c17-control-scanner {position:relative;z-index:3;width:clamp(142px,44vw,210px);height:min(38vh,280px);min-height:180px;background:transparent;border:0;border-radius:0;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;color:#a9212b;cursor:pointer;}
+.c17-control-scanner::before,.c17-control-scanner::after {content:'';position:absolute;top:0;bottom:0;width:20%;border:2px solid currentColor;pointer-events:none;filter:drop-shadow(0 0 4px currentColor);}
+.c17-control-scanner::before {left:0;border-right:0;}
+.c17-control-scanner::after {right:0;border-left:0;}
+.c17-control-scanner[data-stage="held"] {animation:c17-control-contact 540ms linear both;}
+@keyframes c17-control-contact {0%,34%,67%{color:#ff3545}17%,51%,84%,100%{color:#8c1822}}
+.c17-control-scanner svg {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;overflow:visible;}
+.c17-control-scanner[data-stage="reading"] {color:#ef2838;}
+.c17-control-scanner[data-stage="reading"] svg {opacity:1;}
+.c17-control-print {opacity:0;}
+.c17-control-scanner[data-stage="reading"] .c17-control-print {animation:c17-control-print-life 1.25s linear both;}
+@keyframes c17-control-print-life {0%{opacity:.15}20%,38%{opacity:.85}75%,100%{opacity:0}}
+.c17-control-runners {fill:none;stroke:#ff3b48;stroke-width:.75;stroke-linecap:round;}
+.c17-control-runners path {opacity:0;stroke-dasharray:12 100;}
+.c17-control-scanner[data-stage="reading"] .c17-control-runners path {animation:c17-control-race var(--race) linear var(--wait) 1 var(--direction) both;}
+@keyframes c17-control-race {0%{stroke-dashoffset:12;opacity:0}8%,88%{opacity:1}100%{stroke-dashoffset:-100;opacity:0}}
+.c17-control-scanner[data-stage="denied"] {animation:c17-control-denial 1.1s linear both;}
+@keyframes c17-control-denial {0%,19%,48%,79%,100%{color:#ff3545}10%,35%,65%,90%{color:#72151c}}
+.c17-control-result {position:absolute;z-index:4;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;color:#ff3545;text-shadow:0 0 8px #a9212b;font:700 clamp(13px,3.6vw,19px)/1.5 monospace;pointer-events:none;}
+.c17-control-result small {display:block;font-size:.62em;}
+@media(prefers-reduced-motion:reduce){.c17-control-scanner[data-stage]{animation:none;color:#d52b38}.c17-control-scanner[data-stage="reading"] .c17-control-print{animation:none;opacity:.85}.c17-control-scanner[data-stage="reading"] .c17-control-runners path{animation:none;opacity:0}}
 
 /* Secret Society: countdown, life and death. */
 #c17-illuminati-countdown {
