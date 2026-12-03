@@ -15380,7 +15380,7 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 .c17-wall-vent {position:absolute;top:24px;width:2390px;height:640px;border-radius:55px;box-shadow:inset 0 18px 25px #e2e0d376,inset 0 -16px 25px #30332c8c,10px 18px 20px #292e2770;display:flex;gap:70px;padding:100px 180px;background-image:var(--c17-plastic);}
 .c17-vent-mouth {flex:1;position:relative;display:flex;flex-direction:column;justify-content:space-evenly;background:repeating-linear-gradient(45deg,#1a1b19 0 7px,#444840 8px 12px);box-shadow:inset 0 25px 36px #000;border-radius:12px;}
 .c17-vent-mouth i {display:block;height:58px;background:linear-gradient(#b1b1a4,#85867e 35%,#4d5049);box-shadow:0 20px 16px #0009;}
-.c17-drawing-center {left:7475px;top:4634px;width:384px;height:973px;transform:none;object-fit:fill;filter:url(#c17InkExtraction);}
+.c17-drawing-center {left:7488px;top:4832px;width:384px;height:576px;transform:none;object-fit:contain;filter:url(#c17InkExtraction);}
 .c17-drawing-coke {left:6758px;top:7296px;width:1024px;height:1101px;transform:none;}
 .c17-drawing-dcsp {left:12083px;top:8320px;width:1613px;height:1152px;transform:none;}
 .c17-drawing-human {left:13286px;top:5197px;width:1459px;height:307px;transform:none;}
