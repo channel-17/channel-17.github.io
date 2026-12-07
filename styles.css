@@ -15328,11 +15328,11 @@ html.c17-trust-entered #signalGhost {display:none!important;}
 .c17-drawing-viewport {position:absolute;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:none;cursor:grab;outline:none;}
 .c17-drawing-viewport:active {cursor:grabbing;}
 /* Shithouse resident: independent of wall zoom and marker gestures. */
-.c17-wall-fly {position:absolute;left:0;top:0;width:14px;height:14px;pointer-events:none;z-index:1;filter:drop-shadow(.6px 1px .6px #0005);}
-.c17-wall-fly svg {display:block;width:100%;height:100%;}
-.c17-wall-fly.flying .c17-fly-wings {transform-origin:center;animation:c17FlyWings .055s linear infinite alternate;}
-@keyframes c17FlyWings {from{transform:scaleX(.65)}to{transform:scaleX(1.3)}}
-@media(prefers-reduced-motion:reduce){.c17-wall-fly{display:none!important;}}
+#c17DrawingWall .c17-wall-fly {position:absolute;left:0;top:0;width:10px;height:10px;min-width:10px;max-width:10px;min-height:10px;max-height:10px;box-sizing:border-box;overflow:hidden;pointer-events:none;z-index:1;contain:strict;}
+#c17DrawingWall .c17-wall-fly canvas {display:block;width:10px;height:10px;max-width:10px;max-height:10px;pointer-events:none;}
+#c17DrawingWall .c17-wall-fly.flying canvas {animation:c17FlyWings .065s steps(2,end) infinite alternate;}
+@keyframes c17FlyWings {from{opacity:1}to{opacity:.82}}
+@media(prefers-reduced-motion:reduce){#c17DrawingWall .c17-wall-fly{display:none!important;}}
 .c17-drawing-world {position:absolute;left:0;top:0;width:15360px;height:10240px;transform-origin:0 0;overflow:visible;background:#929396;background-image:radial-gradient(ellipse at 75% 80%,#41434828,transparent 60%);}
 .c17-molded-back {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
 .c17-wall-scuffs {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
