@@ -2396,7 +2396,22 @@ function c17OpenDrawingWall() {
     const fly = document.createElement('div');
     fly.className = 'c17-wall-fly'; fly.hidden = true;
     fly.setAttribute('aria-hidden','true');
-    fly.innerHTML = '<svg viewBox="0 0 20 20"><g fill="none" stroke="#252321" stroke-width=".8"><path d="M8 8 4 5M8 10 3 10M8 12 4 15M12 8 16 5M12 10 17 10M12 12 16 15"/></g><g class="c17-fly-wings" fill="#d4d9d7" fill-opacity=".65" stroke="#555" stroke-width=".5"><ellipse cx="6" cy="11" rx="3" ry="5" transform="rotate(32 6 11)"/><ellipse cx="14" cy="11" rx="3" ry="5" transform="rotate(-32 14 11)"/></g><ellipse cx="10" cy="11" rx="2.6" ry="4.8" fill="#171918"/><circle cx="10" cy="6" r="2.4" fill="#262321"/></svg>';
+    // Explicit raster surface: no inherited SVG sizing or world-scale transforms.
+    const flyCanvas=document.createElement('canvas');
+    flyCanvas.width=40;flyCanvas.height=40;
+    flyCanvas.style.cssText='width:10px;height:10px;display:block';
+    fly.style.cssText='width:10px;height:10px;overflow:hidden';
+    const fc=flyCanvas.getContext('2d');
+    if(fc){
+      fc.scale(4,4);
+      const oval=(x,y,rx,ry,angle,color)=>{fc.beginPath();fc.ellipse(x,y,rx,ry,angle,0,Math.PI*2);fc.fillStyle=color;fc.fill();};
+      oval(3.1,5.4,1.5,3.2,-.48,'rgba(218,223,221,.45)');
+      oval(6.9,5.4,1.5,3.2,.48,'rgba(218,223,221,.45)');
+      fc.strokeStyle='#292522';fc.lineWidth=.35;
+      for(const y of [3.8,5,6.2]){fc.beginPath();fc.moveTo(4.3,y);fc.lineTo(2.1,y+.8);fc.moveTo(5.7,y);fc.lineTo(7.9,y+.8);fc.stroke();}
+      oval(5,5.9,1.25,2.35,0,'#201f1c');oval(5,3.9,1.45,1.5,0,'#30302c');oval(5,2.6,1.15,.85,0,'#211d1b');
+    }
+    fly.appendChild(flyCanvas);
     view.appendChild(fly);
     let flyTimer=0, flyMotion=null, fx=0, fy=0, flyAngle=0;
     const flyRandom=(a,b)=>a+Math.random()*(b-a);
@@ -2407,7 +2422,7 @@ function c17OpenDrawingWall() {
     function flyTrip(escape=false){
       if(wall.hidden||document.hidden||flyReduced.matches){stopFly();return;}
       const w=view.clientWidth,h=view.clientHeight;if(w<50||h<50){stopFly();return;}
-      if(flyMotion){const r=fly.getBoundingClientRect(),v=view.getBoundingClientRect();fx=r.left+r.width/2-v.left-7;fy=r.top+r.height/2-v.top-7;flyMotion.cancel();}
+      if(flyMotion){const r=fly.getBoundingClientRect(),v=view.getBoundingClientRect();fx=r.left+r.width/2-v.left-5;fy=r.top+r.height/2-v.top-5;flyMotion.cancel();}
       if(fly.hidden){fx=-18;fy=flyRandom(h*.2,h*.8);fly.hidden=false;}
       const leave=escape||Math.random()<.28;
       const tx=leave?(Math.random()<.5?-22:w+22):flyRandom(w*.12,w*.88),ty=flyRandom(h*.18,h*.78);
@@ -2415,8 +2430,8 @@ function c17OpenDrawingWall() {
       let px=fx,py=fy;
       for(let i=1;i<=5;i++){const nx=i===5?tx:Math.max(-15,Math.min(w+15,fx+(tx-fx)*i/5+flyRandom(-65,65))),ny=i===5?ty:Math.max(15,Math.min(h-15,fy+(ty-fy)*i/5+flyRandom(-75,75)));flyAngle=Math.atan2(ny-py,nx-px)*180/Math.PI+90;frames.push({transform:flyPose(nx,ny,flyAngle)});px=nx;py=ny;}
       fly.classList.add('flying');
-      flyMotion=fly.animate(frames,{duration:escape?420:flyRandom(650,1450),easing:'linear',fill:'forwards'});
-      flyMotion.onfinish=()=>{fly.style.transform=flyPose(tx,ty,flyAngle);flyMotion.cancel();flyMotion=null;fx=tx;fy=ty;fly.classList.remove('flying');if(leave){fly.hidden=true;flyLater(flyTrip,flyRandom(5000,15000));}else flyLater(flyTrip,flyRandom(1200,4300));};
+      flyMotion=fly.animate(frames,{duration:escape?220:flyRandom(280,720),easing:'linear',fill:'forwards'});
+      flyMotion.onfinish=()=>{fly.style.transform=flyPose(tx,ty,flyAngle);flyMotion.cancel();flyMotion=null;fx=tx;fy=ty;fly.classList.remove('flying');if(leave){fly.hidden=true;flyLater(flyTrip,flyRandom(5000,15000));}else flyLater(flyTrip,flyRandom(1600,4800));};
     }
     function startFly(){stopFly();if(!document.hidden&&!flyReduced.matches)flyLater(flyTrip,flyRandom(1200,7000));}
     view.addEventListener('pointerdown',e=>{if(fly.hidden)return;const r=fly.getBoundingClientRect();if(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<25){clearTimeout(flyTimer);flyTrip(true);}}, {passive:true});
