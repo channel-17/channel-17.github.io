@@ -4198,12 +4198,24 @@ function ensureTawnyaProfileOverlay() {
             <section class="c17-honorable-directory" aria-label="Honorable Mentions">
               <article class="c17-honorable-entry">
                 <div class="c17-honorable-identity">
-                  <img class="c17-honorable-avatar" src="T.Scales.PNG" alt="Scales original portrait">
-                  <div class="c17-honorable-heading"><h3>Scales</h3><p class="c17-honorable-opening">Two faces, one forked tongue.</p></div>
+                  <img class="c17-honorable-avatar" src="T.Scales.PNG" alt="Scales">
+                  <div class="c17-honorable-heading"><h3>Scales</h3></div>
                 </div>
                 <div class="c17-honorable-copy">
-                  <p>And neither one has ever told the truth. Comes equipped with a permanent victim complex and a mouth that apparently works better behind people's backs.</p>
-                  <p class="c17-honorable-punchline"><strong>Trust him? I'd rather swap spit with a truck-stop toilet seat on chili night.</strong></p>
+                  <p class="c17-honorable-opening">Two faces. One forked tongue.</p>
+                  <p>The only motherfucker who could play both sides of a game of Solitaire and still come out the victim.</p>
+                  <p>Trust him? I'd rather swap spit with a truck-stop toilet seat on chili night.</p>
+                </div>
+              </article>
+              <article class="c17-honorable-entry">
+                <div class="c17-honorable-identity">
+                  <img class="c17-honorable-avatar" src="T.HM.JohnnyCashout.PNG" alt="Johnny Cashout">
+                  <div class="c17-honorable-heading"><h3>Johnny Cashout</h3></div>
+                </div>
+                <div class="c17-honorable-copy">
+                  <p>Somewhere in the land of Appleseed, between a bullseye and a Marshall, an old legend appeared to have checked out.</p>
+                  <p>He was merely checking the total.</p>
+                  <p class="c17-honorable-salute">Salute. <img src="T.Comment.Salute.PNG" alt="Saluting face"></p>
                 </div>
               </article>
             </section>`
