@@ -2392,6 +2392,35 @@ function c17OpenDrawingWall() {
     const ink = wall.querySelector('.c17-visitor-ink'), palette = wall.querySelector('.c17-marker-palette');
     const toggle = wall.querySelector('.c17-marker-toggle'), actions = wall.querySelector('.c17-ink-actions');
     const status = wall.querySelector('.c17-wall-status');
+    // Shithouse resident: screen-space flight, no interference with marker input.
+    const fly = document.createElement('div');
+    fly.className = 'c17-wall-fly'; fly.hidden = true;
+    fly.setAttribute('aria-hidden','true');
+    fly.innerHTML = '<svg viewBox="0 0 20 20"><g fill="none" stroke="#252321" stroke-width=".8"><path d="M8 8 4 5M8 10 3 10M8 12 4 15M12 8 16 5M12 10 17 10M12 12 16 15"/></g><g class="c17-fly-wings" fill="#d4d9d7" fill-opacity=".65" stroke="#555" stroke-width=".5"><ellipse cx="6" cy="11" rx="3" ry="5" transform="rotate(32 6 11)"/><ellipse cx="14" cy="11" rx="3" ry="5" transform="rotate(-32 14 11)"/></g><ellipse cx="10" cy="11" rx="2.6" ry="4.8" fill="#171918"/><circle cx="10" cy="6" r="2.4" fill="#262321"/></svg>';
+    view.appendChild(fly);
+    let flyTimer=0, flyMotion=null, fx=0, fy=0, flyAngle=0;
+    const flyRandom=(a,b)=>a+Math.random()*(b-a);
+    const flyReduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    function stopFly(){clearTimeout(flyTimer);flyTimer=0;flyMotion?.cancel();flyMotion=null;fly.hidden=true;fly.classList.remove('flying');}
+    function flyLater(fn,ms){clearTimeout(flyTimer);flyTimer=setTimeout(()=>{if(!wall.hidden&&!document.hidden&&!flyReduced.matches)fn();else stopFly();},ms);}
+    function flyPose(px,py,angle){return `translate(${px}px,${py}px) rotate(${angle}deg)`;}
+    function flyTrip(escape=false){
+      if(wall.hidden||document.hidden||flyReduced.matches){stopFly();return;}
+      const w=view.clientWidth,h=view.clientHeight;if(w<50||h<50){stopFly();return;}
+      if(flyMotion){const r=fly.getBoundingClientRect(),v=view.getBoundingClientRect();fx=r.left+r.width/2-v.left-7;fy=r.top+r.height/2-v.top-7;flyMotion.cancel();}
+      if(fly.hidden){fx=-18;fy=flyRandom(h*.2,h*.8);fly.hidden=false;}
+      const leave=escape||Math.random()<.28;
+      const tx=leave?(Math.random()<.5?-22:w+22):flyRandom(w*.12,w*.88),ty=flyRandom(h*.18,h*.78);
+      const frames=[{transform:flyPose(fx,fy,flyAngle)}];
+      let px=fx,py=fy;
+      for(let i=1;i<=5;i++){const nx=i===5?tx:Math.max(-15,Math.min(w+15,fx+(tx-fx)*i/5+flyRandom(-65,65))),ny=i===5?ty:Math.max(15,Math.min(h-15,fy+(ty-fy)*i/5+flyRandom(-75,75)));flyAngle=Math.atan2(ny-py,nx-px)*180/Math.PI+90;frames.push({transform:flyPose(nx,ny,flyAngle)});px=nx;py=ny;}
+      fly.classList.add('flying');
+      flyMotion=fly.animate(frames,{duration:escape?420:flyRandom(650,1450),easing:'linear',fill:'forwards'});
+      flyMotion.onfinish=()=>{fly.style.transform=flyPose(tx,ty,flyAngle);flyMotion.cancel();flyMotion=null;fx=tx;fy=ty;fly.classList.remove('flying');if(leave){fly.hidden=true;flyLater(flyTrip,flyRandom(5000,15000));}else flyLater(flyTrip,flyRandom(1200,4300));};
+    }
+    function startFly(){stopFly();if(!document.hidden&&!flyReduced.matches)flyLater(flyTrip,flyRandom(1200,7000));}
+    view.addEventListener('pointerdown',e=>{if(fly.hidden)return;const r=fly.getBoundingClientRect();if(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<25){clearTimeout(flyTimer);flyTrip(true);}}, {passive:true});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFly();else if(!wall.hidden)startFly();});
     const colors = {black:'#171719', red:'#cd2228', blue:'#174aaf'};
     let x=0, y=0, scale=1, restoreFocus=null, drawMode=false, color='black';
     let gesture=null, active=null, session=[], saved=[], frame=0, noticeTimer=0, saving=false;
@@ -2498,7 +2527,7 @@ function c17OpenDrawingWall() {
     function close() {
       if(saving)return;
       if(drawMode && (session.length||active)) {notice('Save your mark or cancel it before leaving.');return;}
-      setDrawing(false);wall.hidden=true;pointers.clear();gesture=null;
+      stopFly();setDrawing(false);wall.hidden=true;pointers.clear();gesture=null;
       document.documentElement.classList.remove('c17-drawing-open');if(restoreFocus)restoreFocus.focus();
     }
     function beginGesture() {
@@ -2566,7 +2595,7 @@ function c17OpenDrawingWall() {
     let size={w:0,h:0};
     window.addEventListener('resize',()=>{if(wall.hidden)return;finishStroke();x+=(view.clientWidth-size.w)/2;y+=(view.clientHeight-size.h)/2;size={w:view.clientWidth,h:view.clientHeight};scale=Math.max(scale,minScale());paint();},{passive:true});
     wall.c17Show=()=>{
-      restoreFocus=document.activeElement;wall.hidden=false;document.documentElement.classList.add('c17-drawing-open');
+      restoreFocus=document.activeElement;wall.hidden=false;document.documentElement.classList.add('c17-drawing-open');startFly();
       requestAnimationFrame(()=>{if(wall.hidden)return;size={w:view.clientWidth,h:view.clientHeight};reset();view.focus();loadMarks();});
     };
   }
