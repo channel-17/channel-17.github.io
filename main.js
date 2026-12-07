@@ -4704,7 +4704,7 @@ function ensureTawnyaProfileOverlay() {
   return tawnyaProfileOverlay;
 }
 
-// ILLUMINATI: universal countdown and estimated worldwide annual vital events.
+// ILLUMINATI: universal countdown and estimated living population and simulated vital events.
 function openIlluminatiCountdown() {
   const target = Date.UTC(2040, 0, 17, 0, 0, 0);
   let screen = document.getElementById('c17-illuminati-countdown');
@@ -4716,16 +4716,17 @@ function openIlluminatiCountdown() {
     screen.setAttribute('aria-label', 'Countdown');
     screen.innerHTML = `<button class="c17-control-nav left" data-control-enter aria-label="Enter control">←</button><button class="c17-control-nav right" data-countdown-exit aria-label="Exit">×</button><div class="c17-countdown-center">
       <span class="c17-illuminati-countdown-digits"></span>
-      <span class="c17-countdown-message">There's still time...</span>
+      <span class="c17-countdown-message">THERE'S STILL TIME</span>
     </div>
     <div class="c17-countdown-vitals">
-      <div class="c17-countdown-vital" role="group" aria-label="Estimated worldwide births this year">
+      <div class="c17-countdown-vital" role="group" aria-label="Simulated births">
         <svg viewBox="0 0 64 40" aria-hidden="true"><g class="c17-sperm-swim" fill="white"><ellipse cx="47" cy="18" rx="9" ry="6" transform="rotate(-15 47 18)"/><path class="c17-sperm-tail" d="M39 20 Q30 8 22 21 T5 21" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></g></svg>
-        <span data-vital="births"></span>
+        <span class="c17-vital-float" data-vital="births" aria-hidden="true"></span>
       </div>
-      <div class="c17-countdown-vital" role="group" aria-label="Estimated worldwide deaths this year">
+      <span class="c17-living-population" aria-label="Estimated living world population"></span>
+      <div class="c17-countdown-vital" role="group" aria-label="Simulated deaths">
         <svg viewBox="0 0 64 40" aria-hidden="true"><path fill="white" d="M32 3C20 3 14 11 14 21c0 7 4 10 9 12v5h18v-5c5-2 9-5 9-12C50 11 44 3 32 3Z"/><g fill="black"><ellipse cx="24" cy="21" rx="5" ry="5"/><ellipse cx="40" cy="21" rx="5" ry="5"/><path d="m32 26-3 5h6zM27 34h2v4h-2zM35 34h2v4h-2z"/></g></svg>
-        <span data-vital="deaths"></span>
+        <span class="c17-vital-float" data-vital="deaths" aria-hidden="true"></span>
       </div>
     </div>`;
     document.body.appendChild(screen);
@@ -4734,24 +4735,63 @@ function openIlluminatiCountdown() {
   const births = screen.querySelector('[data-vital="births"]');
   const deaths = screen.querySelector('[data-vital="deaths"]');
   const format = new Intl.NumberFormat('en-US');
-  const render = () => {
-    const now = Date.now();
-    const year = new Date(now).getUTCFullYear();
-    const fraction = (now - Date.UTC(year, 0, 1)) / (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1));
-    digits.textContent = format.format(Math.max(0, Math.floor((target - now) / 1000)));
-    // Rounded illustrative annual rates, not live registrations.
-    births.textContent = format.format(Math.floor(fraction * 132000000));
-    deaths.textContent = format.format(Math.floor(fraction * 63000000));
+  const population = screen.querySelector('.c17-living-population');
+  // Rounded illustrative 2026 baseline; not a live census or event feed.
+  const epoch = Date.UTC(2026, 0, 1);
+  let living = 8300000000 + Math.floor((Date.now() - epoch) / 31557600000 * 69000000);
+  // Whole UTC calendar years, then exact remaining days and sub-day units.
+  const countdownText = now => {
+    if (now >= target) return '00:000:00:00:00:000';
+    const start = new Date(now);
+    let years = 2040 - start.getUTCFullYear();
+    const anniversary = n => {
+      const date = new Date(now);
+      const month = date.getUTCMonth(), day = date.getUTCDate();
+      date.setUTCDate(1);
+      date.setUTCFullYear(start.getUTCFullYear() + n);
+      const last = new Date(Date.UTC(date.getUTCFullYear(), month + 1, 0)).getUTCDate();
+      date.setUTCDate(Math.min(day, last));
+      return date.getTime();
+    };
+    if (anniversary(years) > target) years--;
+    let remaining = target - anniversary(years);
+    const units = [86400000, 3600000, 60000, 1000];
+    const parts = units.map(unit => {
+      const value = Math.floor(remaining / unit);
+      remaining %= unit;
+      return value;
+    });
+    return [years, ...parts, remaining].map((value, i) => String(value).padStart(i === 1 || i === 5 ? 3 : 2, '0')).join(':');
   };
-  render();
-  if (screen._c17Ticker) window.clearInterval(screen._c17Ticker);
-  screen._c17Ticker = window.setInterval(render, 100);
+  const render = () => { digits.textContent = countdownText(Date.now()); };
+  const paint = () => { population.textContent = format.format(living); };
+  const timers = [];
+  const schedule = (host, delta, mean, slot) => {
+    timers[slot] = setTimeout(() => {
+      if (!screen.open) return;
+      living += delta; paint();
+      const mark = document.createElement('span');
+      mark.textContent = delta > 0 ? '+1' : '−1';
+      host.appendChild(mark);
+      setTimeout(() => mark.remove(), 750);
+      schedule(host, delta, mean, slot);
+    }, mean * (.55 + Math.random() * .9));
+  };
+  render(); paint();
+  if (screen._c17Ticker) cancelAnimationFrame(screen._c17Ticker);
+  if (screen._c17VitalStop) screen._c17VitalStop();
+  screen._c17VitalStop = () => { timers.forEach(clearTimeout); births.replaceChildren(); deaths.replaceChildren(); };
+  const tick = () => { if (!screen.open) return; render(); screen._c17Ticker = requestAnimationFrame(tick); };
+  screen._c17Ticker = requestAnimationFrame(tick);
+  schedule(births, 1, 239, 0);
+  schedule(deaths, -1, 501, 1);
   screen.classList.add('open');
   if (!screen.open) screen.showModal();
   const close = () => {
     screen.classList.remove('open');
     if (screen.open) screen.close();
-    clearInterval(screen._c17Ticker);
+    cancelAnimationFrame(screen._c17Ticker);
+    screen._c17VitalStop();
     document.removeEventListener('keydown', screen._c17Escape);
   };
   if (screen._c17Escape) document.removeEventListener('keydown', screen._c17Escape);
