@@ -15339,11 +15339,13 @@ html.c17-trust-entered #signalGhost {display:none!important;}
 #c17DrawingWall [hidden] {display:none!important;}
 .c17-drawing-viewport {position:absolute;inset:0;overflow:hidden;touch-action:none;overscroll-behavior:none;cursor:grab;outline:none;}
 .c17-drawing-viewport:active {cursor:grabbing;}
-/* Shithouse resident: independent of wall zoom and marker gestures. */
+/* Flyswatter: fixed-size resident and discreet score. */
 #c17DrawingWall .c17-wall-fly {position:absolute;left:0;top:0;width:10px;height:10px;min-width:10px;max-width:10px;min-height:10px;max-height:10px;box-sizing:border-box;overflow:hidden;pointer-events:none;z-index:1;contain:strict;}
 #c17DrawingWall .c17-wall-fly canvas {display:block;width:10px;height:10px;max-width:10px;max-height:10px;pointer-events:none;}
-#c17DrawingWall .c17-wall-fly.flying canvas {animation:c17FlyWings .065s steps(2,end) infinite alternate;}
-@keyframes c17FlyWings {from{opacity:1}to{opacity:.82}}
+#c17DrawingWall .c17-wall-fly.squashed canvas {animation:c17FlySquash .85s ease-out forwards;}
+#c17DrawingWall .c17-wall-fly.squashed {background:radial-gradient(ellipse,#30231eb0 0%,#30231e70 30%,transparent 65%);}
+@keyframes c17FlySquash {0%{transform:scale(1)}15%,70%{transform:scale(1.25,.35);opacity:.85}100%{transform:scale(1.25,.35);opacity:0}}
+#c17DrawingWall .c17-fly-score {position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));font:11px/1 monospace;color:#cd2228;opacity:.75;pointer-events:none;z-index:2;}
 @media(prefers-reduced-motion:reduce){#c17DrawingWall .c17-wall-fly{display:none!important;}}
 .c17-drawing-world {position:absolute;left:0;top:0;width:15360px;height:10240px;transform-origin:0 0;overflow:visible;background:#929396;background-image:radial-gradient(ellipse at 75% 80%,#41434828,transparent 60%);}
 .c17-molded-back {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
