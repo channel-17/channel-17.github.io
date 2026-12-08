@@ -2430,7 +2430,26 @@ function c17OpenDrawingWall() {
     function flyCrawl(){if(!anchor)return;const angle=flyRandom(0,Math.PI*2),distance=flyRandom(8,28);flyAngle=angle*180/Math.PI+90;const from={...anchor},to={x:clamp(anchor.x+Math.cos(angle)*distance/scale,0,W),y:clamp(anchor.y+Math.sin(angle)*distance/scale,0,H)};flyState='crawl';const start=performance.now(),duration=flyRandom(250,650);function step(now){if(flyState!=='crawl')return;const t=Math.min(1,(now-start)/duration);anchor={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};flyPlace();if(t<1)requestAnimationFrame(step);else{flyState='rest';flyLater(flyCrawl,flyRandom(1000,4000));}}requestAnimationFrame(step);}
     function flyEscape(){if(flyState==='hidden'||flyState==='squash')return;tap=null;anchor=null;flyState='escape';clearTimeout(flyTimer);flyMotion?.cancel();const tx=fx<view.clientWidth/2?-20:view.clientWidth+20;flyMotion=fly.animate([{transform:flyPose(fx,fy,flyAngle)},{transform:flyPose(tx,fy+flyRandom(-70,70),flyAngle)}],{duration:220,fill:'forwards'});flyMotion.onfinish=()=>{flyMotion.cancel();flyMotion=null;fly.hidden=true;flyState='hidden';flyLater(flySpawn,flyRandom(2500,6500));};}
     function flyCamera(){const now=performance.now(),old=lastCamera;lastCamera={x,y,scale,now};if(!anchor)return;const beforeX=fx,beforeY=fy;flyPlace();if(flyState==='squash')return;if(fx<-12||fy<-12||fx>view.clientWidth||fy>view.clientHeight){flyEscape();return;}if(old&&scale!==old.scale){const dt=Math.max(16,now-old.now),speed=Math.abs(Math.log(scale/old.scale))/dt;const p=[...pointers.values()];const cx=p.length>=2?(p[0].x+p[1].x)/2:view.clientWidth/2,cy=p.length>=2?(p[0].y+p[1].y)/2:view.clientHeight/2;if(speed>.003&&Math.hypot(beforeX+5-cx,beforeY+5-cy)<95)flyEscape();}}
-    function squashFly(){clearTimeout(flyTimer);flyState='squash';tap=null;fly.classList.add('squashed');kills++;showScore();try{localStorage.setItem(scoreKey,String(kills));}catch(_){}flyLater(()=>{fly.hidden=true;fly.classList.remove('squashed');anchor=null;flyState='hidden';flyLater(flySpawn,flyRandom(1800,4500));},850);}
+    // Each kill leaves a separate wall-space decal until the wall is closed.
+    const flyRemains=document.createElement('div');flyRemains.className='c17-fly-remains';world.appendChild(flyRemains);
+    function leaveFlyRemains(){
+      if(!anchor)return;
+      const mark=document.createElement('canvas');mark.width=64;mark.height=64;
+      const size=16/scale;
+      mark.style.cssText=`left:${anchor.x-size/2}px;top:${anchor.y-size/2}px;width:${size}px;height:${size}px;transform:rotate(${flyAngle+flyRandom(-35,35)}deg)`;
+      const ctx=mark.getContext('2d');if(!ctx)return;
+      ctx.scale(4,4);
+      const oval=(a,b,rx,ry,angle,color)=>{ctx.beginPath();ctx.ellipse(a,b,rx,ry,angle,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();};
+      oval(8,8,4.7,2.9,.2,'#77752d99');
+      for(let i=0;i<9;i++){const a=flyRandom(0,Math.PI*2),r=flyRandom(2,6.6);oval(8+Math.cos(a)*r,8+Math.sin(a)*r,flyRandom(.25,1.1),flyRandom(.2,.65),a,i%2?'#a6a34bb0':'#57532a99');}
+      oval(7.9,8,2.8,1.6,.3,'#a4a044');oval(8.8,8.3,1.5,.8,.3,'#c3bd65');
+      oval(5.6,7.1,2.8,1.15,-.6,'#c5c8be88');oval(10.4,9.1,2.7,1.1,.7,'#c5c8be88');
+      ctx.strokeStyle='#27251e';ctx.lineWidth=.48;ctx.lineCap='round';
+      for(let i=0;i<3;i++){for(const side of [-1,1]){const yy=6.5+i*1.15;ctx.beginPath();ctx.moveTo(8+side*.7,yy);ctx.lineTo(8+side*2.4,yy+flyRandom(-1,1));ctx.lineTo(8+side*3.4,yy+flyRandom(-1.5,1.5));ctx.stroke();}}
+      oval(8,8,1.65,1.1,.3,'#29271f');oval(7.5,6.9,.95,.65,.3,'#1e1d19');
+      flyRemains.appendChild(mark);
+    }
+    function squashFly(){clearTimeout(flyTimer);flyState='squash';tap=null;leaveFlyRemains();fly.classList.add('squashed');kills++;showScore();try{localStorage.setItem(scoreKey,String(kills));}catch(_){}flyLater(()=>{fly.hidden=true;fly.classList.remove('squashed');anchor=null;flyState='hidden';flyLater(flySpawn,flyRandom(1800,4500));},850);}
     function startFly(){stopFly();if(!document.hidden&&!flyReduced.matches)flyLater(flySpawn,flyRandom(1000,3500));}
     function flyDistance(p){return Math.hypot(p.x-fx-5,p.y-fy-5);}
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFly();else if(!wall.hidden)startFly();});
@@ -2542,7 +2561,7 @@ function c17OpenDrawingWall() {
     function close() {
       if(saving)return;
       if(drawMode && (session.length||active)) {notice('Save your mark or cancel it before leaving.');return;}
-      stopFly();setDrawing(false);wall.hidden=true;pointers.clear();gesture=null;
+      stopFly();flyRemains.replaceChildren();setDrawing(false);wall.hidden=true;pointers.clear();gesture=null;
       document.documentElement.classList.remove('c17-drawing-open');if(restoreFocus)restoreFocus.focus();
     }
     function beginGesture() {
