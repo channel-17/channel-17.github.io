@@ -2413,29 +2413,28 @@ function c17OpenDrawingWall() {
     }
     fly.appendChild(flyCanvas);
     view.appendChild(fly);
-    let flyTimer=0, flyMotion=null, fx=0, fy=0, flyAngle=0;
+    // Flyswatter: fixed visual size, wall-relative position, deliberate taps only.
+    const score=document.createElement('span');score.className='c17-fly-score';score.hidden=true;wall.appendChild(score);
+    const scoreKey='c17-flyswatter-count-v1';let kills=0;
+    try{kills=Math.max(0,Math.floor(Number(localStorage.getItem(scoreKey))||0));}catch(_){}
+    function showScore(){score.textContent=String(kills);score.hidden=!kills;}
+    showScore();
+    let flyTimer=0,flyMotion=null,fx=0,fy=0,flyAngle=0,flyState='hidden',anchor=null,tap=null,lastCamera=null;
     const flyRandom=(a,b)=>a+Math.random()*(b-a);
     const flyReduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-    function stopFly(){clearTimeout(flyTimer);flyTimer=0;flyMotion?.cancel();flyMotion=null;fly.hidden=true;fly.classList.remove('flying');}
+    function stopFly(){clearTimeout(flyTimer);flyMotion?.cancel();flyMotion=null;fly.hidden=true;flyState='hidden';anchor=null;tap=null;lastCamera=null;fly.classList.remove('squashed');}
     function flyLater(fn,ms){clearTimeout(flyTimer);flyTimer=setTimeout(()=>{if(!wall.hidden&&!document.hidden&&!flyReduced.matches)fn();else stopFly();},ms);}
     function flyPose(px,py,angle){return `translate(${px}px,${py}px) rotate(${angle}deg)`;}
-    function flyTrip(escape=false){
-      if(wall.hidden||document.hidden||flyReduced.matches){stopFly();return;}
-      const w=view.clientWidth,h=view.clientHeight;if(w<50||h<50){stopFly();return;}
-      if(flyMotion){const r=fly.getBoundingClientRect(),v=view.getBoundingClientRect();fx=r.left+r.width/2-v.left-5;fy=r.top+r.height/2-v.top-5;flyMotion.cancel();}
-      if(fly.hidden){fx=-18;fy=flyRandom(h*.2,h*.8);fly.hidden=false;}
-      const leave=escape||Math.random()<.28;
-      const tx=leave?(Math.random()<.5?-22:w+22):flyRandom(w*.12,w*.88),ty=flyRandom(h*.18,h*.78);
-      const frames=[{transform:flyPose(fx,fy,flyAngle)}];
-      let px=fx,py=fy;
-      for(let i=1;i<=5;i++){const nx=i===5?tx:Math.max(-15,Math.min(w+15,fx+(tx-fx)*i/5+flyRandom(-65,65))),ny=i===5?ty:Math.max(15,Math.min(h-15,fy+(ty-fy)*i/5+flyRandom(-75,75)));flyAngle=Math.atan2(ny-py,nx-px)*180/Math.PI+90;frames.push({transform:flyPose(nx,ny,flyAngle)});px=nx;py=ny;}
-      fly.classList.add('flying');
-      flyMotion=fly.animate(frames,{duration:escape?220:flyRandom(280,720),easing:'linear',fill:'forwards'});
-      flyMotion.onfinish=()=>{fly.style.transform=flyPose(tx,ty,flyAngle);flyMotion.cancel();flyMotion=null;fx=tx;fy=ty;fly.classList.remove('flying');if(leave){fly.hidden=true;flyLater(flyTrip,flyRandom(5000,15000));}else flyLater(flyTrip,flyRandom(1600,4800));};
-    }
-    function startFly(){stopFly();if(!document.hidden&&!flyReduced.matches)flyLater(flyTrip,flyRandom(1200,7000));}
-    view.addEventListener('pointerdown',e=>{if(fly.hidden)return;const r=fly.getBoundingClientRect();if(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<25){clearTimeout(flyTimer);flyTrip(true);}}, {passive:true});
+    function flyPlace(){if(!anchor)return;fx=x+anchor.x*scale-5;fy=y+anchor.y*scale-5;fly.style.transform=flyPose(fx,fy,flyAngle);}
+    function flySpawn(){const w=view.clientWidth,h=view.clientHeight;if(w<50||h<50){flyLater(flySpawn,1000);return;}anchor={x:(flyRandom(w*.12,w*.88)-x)/scale,y:(flyRandom(h*.18,h*.78)-y)/scale};flyAngle=flyRandom(0,360);fly.hidden=false;flyState='rest';flyPlace();flyLater(flyCrawl,flyRandom(1400,3500));}
+    function flyCrawl(){if(!anchor)return;const angle=flyRandom(0,Math.PI*2),distance=flyRandom(8,28);flyAngle=angle*180/Math.PI+90;const from={...anchor},to={x:clamp(anchor.x+Math.cos(angle)*distance/scale,0,W),y:clamp(anchor.y+Math.sin(angle)*distance/scale,0,H)};flyState='crawl';const start=performance.now(),duration=flyRandom(250,650);function step(now){if(flyState!=='crawl')return;const t=Math.min(1,(now-start)/duration);anchor={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};flyPlace();if(t<1)requestAnimationFrame(step);else{flyState='rest';flyLater(flyCrawl,flyRandom(1000,4000));}}requestAnimationFrame(step);}
+    function flyEscape(){if(flyState==='hidden'||flyState==='squash')return;tap=null;anchor=null;flyState='escape';clearTimeout(flyTimer);flyMotion?.cancel();const tx=fx<view.clientWidth/2?-20:view.clientWidth+20;flyMotion=fly.animate([{transform:flyPose(fx,fy,flyAngle)},{transform:flyPose(tx,fy+flyRandom(-70,70),flyAngle)}],{duration:220,fill:'forwards'});flyMotion.onfinish=()=>{flyMotion.cancel();flyMotion=null;fly.hidden=true;flyState='hidden';flyLater(flySpawn,flyRandom(2500,6500));};}
+    function flyCamera(){const now=performance.now(),old=lastCamera;lastCamera={x,y,scale,now};if(!anchor)return;const beforeX=fx,beforeY=fy;flyPlace();if(flyState==='squash')return;if(fx<-12||fy<-12||fx>view.clientWidth||fy>view.clientHeight){flyEscape();return;}if(old&&scale!==old.scale){const dt=Math.max(16,now-old.now),speed=Math.abs(Math.log(scale/old.scale))/dt;const p=[...pointers.values()];const cx=p.length>=2?(p[0].x+p[1].x)/2:view.clientWidth/2,cy=p.length>=2?(p[0].y+p[1].y)/2:view.clientHeight/2;if(speed>.003&&Math.hypot(beforeX+5-cx,beforeY+5-cy)<95)flyEscape();}}
+    function squashFly(){clearTimeout(flyTimer);flyState='squash';tap=null;fly.classList.add('squashed');kills++;showScore();try{localStorage.setItem(scoreKey,String(kills));}catch(_){}flyLater(()=>{fly.hidden=true;fly.classList.remove('squashed');anchor=null;flyState='hidden';flyLater(flySpawn,flyRandom(1800,4500));},850);}
+    function startFly(){stopFly();if(!document.hidden&&!flyReduced.matches)flyLater(flySpawn,flyRandom(1000,3500));}
+    function flyDistance(p){return Math.hypot(p.x-fx-5,p.y-fy-5);}
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFly();else if(!wall.hidden)startFly();});
+    flyReduced.addEventListener?.('change',()=>{if(flyReduced.matches)stopFly();else if(!wall.hidden)startFly();});
     const colors = {black:'#171719', red:'#cd2228', blue:'#174aaf'};
     let x=0, y=0, scale=1, restoreFocus=null, drawMode=false, color='black';
     let gesture=null, active=null, session=[], saved=[], frame=0, noticeTimer=0, saving=false;
@@ -2448,6 +2447,7 @@ function c17OpenDrawingWall() {
       x=W*scale<view.clientWidth ? (view.clientWidth-W*scale)/2 : clamp(x,view.clientWidth-W*scale,0);
       y=H*scale<view.clientHeight ? (view.clientHeight-H*scale)/2 : clamp(y,view.clientHeight-H*scale,0);
       world.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
+      flyCamera();
       // Keep the SVG paint surface bounded to the visible wall, without changing ink coordinates.
       const left=Math.max(0,Math.floor(-x/scale)-32), top=Math.max(0,Math.floor(-y/scale)-32);
       const right=Math.min(W,Math.ceil((view.clientWidth-x)/scale)+32), bottom=Math.min(H,Math.ceil((view.clientHeight-y)/scale)+32);
@@ -2522,7 +2522,7 @@ function c17OpenDrawingWall() {
       wall.dataset.ink=next;
     }
     function setDrawing(on) {
-      drawMode=on;wall.classList.toggle('c17-is-drawing',on);palette.hidden=!on;actions.hidden=!on;
+      tap=null;drawMode=on;wall.classList.toggle('c17-is-drawing',on);palette.hidden=!on;actions.hidden=!on;
       toggle.setAttribute('aria-expanded',String(on));toggle.setAttribute('aria-label',on?'Black marker':'Open markers and draw here');
       pointers.clear();gesture=null;suppressTouch=false;
       if(on){chooseColor(color);notice('Spot locked. One finger draws; two fingers zoom.');}
@@ -2554,6 +2554,8 @@ function c17OpenDrawingWall() {
     view.addEventListener('pointerdown',e=>{
       if(saving||e.pointerType==='mouse'&&e.button!==0||e.pointerType==='touch'&&active?.pointerType==='pen')return;e.preventDefault();view.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId,point(e));beginGesture();
+      if(pointers.size>1)tap=null;
+      else if(!drawMode&&e.pointerType!=='pen'&&(flyState==='rest'||flyState==='crawl')&&flyDistance(point(e))<=12)tap={id:e.pointerId,p:point(e),time:performance.now()};
       if(pointers.size>=2){removeActive();suppressTouch=true;return;}
       if(drawMode&&!suppressTouch) {
         const p=worldPoint(e);if(p[0]<0||p[0]>W||p[1]<0||p[1]>H)return;
@@ -2563,6 +2565,7 @@ function c17OpenDrawingWall() {
     });
     view.addEventListener('pointermove',e=>{
       if(!pointers.has(e.pointerId)||!gesture||saving)return;
+      if(tap&&Math.hypot(point(e).x-tap.p.x,point(e).y-tap.p.y)>7)tap=null;
       pointers.set(e.pointerId,point(e));const p=[...pointers.values()];
       if(p.length>=2) {
         const cx=drawMode?gesture.cx:(p[0].x+p[1].x)/2,cy=drawMode?gesture.cy:(p[0].y+p[1].y)/2;
@@ -2580,6 +2583,7 @@ function c17OpenDrawingWall() {
     });
     function pointerEnd(e) {
       if(!pointers.has(e.pointerId))return;
+      if(tap&&tap.id===e.pointerId){if(e.type==='pointerup'&&!drawMode&&pointers.size===1&&performance.now()-tap.time<350&&flyDistance(point(e))<=14&&(flyState==='rest'||flyState==='crawl'))squashFly();tap=null;}
       if(active&&active.id===e.pointerId){if(e.type==='pointercancel')removeActive();else finishStroke();}
       pointers.delete(e.pointerId);if(!pointers.size)suppressTouch=false;beginGesture();
     }
