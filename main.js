@@ -2425,7 +2425,7 @@ function c17OpenDrawingWall() {
     function clearMissingMessage(){clearTimeout(missingTimer);missingMessage.hidden=true;}
     function unlockHuman(){translation.hidden=false;missingBlue=true;blueMarker.hidden=true;blueMarker.disabled=true;if(color==='blue')chooseColor('black');missingMessage.hidden=false;missingTimer=setTimeout(clearMissingMessage,4200);}
     function restoreMarker(){clearMissingMessage();missingBlue=false;blueMarker.hidden=false;blueMarker.disabled=false;}
-    function showScore(){score.textContent=String(kills);score.hidden=!kills;}
+    function showScore(){score.textContent=kills>0&&kills<17?String(kills):'';score.hidden=kills===0||kills>=17;}
     showScore();
     let flyTimer=0,flyMotion=null,fx=0,fy=0,flyAngle=0,flyState='hidden',anchor=null,tap=null,lastCamera=null;
     const flyRandom=(a,b)=>a+Math.random()*(b-a);
