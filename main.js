@@ -2417,6 +2417,14 @@ function c17OpenDrawingWall() {
     const score=document.createElement('span');score.className='c17-fly-score';score.hidden=true;wall.appendChild(score);
     const scoreKey='c17-flyswatter-count-v1';let kills=0;
     try{kills=Math.max(0,Math.floor(Number(localStorage.getItem(scoreKey))||0));}catch(_){}
+    // Missing Marker: permanent translation, visit-only marker loss.
+    const blueMarker=wall.querySelector('[data-wall-color="blue"]');
+    const translation=document.createElement('img');translation.className='c17-drawing-art c17-human-translation';translation.alt='';translation.draggable=false;translation.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEEAAAAXCAYAAABUICKvAAAC0ElEQVR4nOWYMWgUQRSGv9PARXJwAYsTFCwuoIIgEjAQxSJaqVXsxUKwSCGxUCxULEQQJIWICBFCyiDRIpVYiTaCxRWHWAg5JBBBcQ88VNhDi5lhJ7PzZndznhf0h2Nm3nvzZvbfee/Nbal26ik5sR0YAn7mnbDFcQR4A+qh8qKrf/8C3gEHzGDbADcyKDwBDtqCPCTUgON92Y4Ksb+Ja8BznBNtwmEEiPU41jIT+/uAdh83ViY7zxiyurrvhqXR2+FtniXW9pPADWCH69xM6ujWt5khoJGxyc0ib57pCn1XZuvcZ7mMhwDIFw57ctj0ijow1Uf/k8APSWmTUBNsJPlm8AL46JGvAHeFOfPAL+BRD+seBWYkpU3CLuCcx2a44ILzyIk0Al47sgUti4Q5H4AScLHgPmxMEMhrNglV1LF0USmwWBXYD7wU9E1gyZG1gQta58NogfV9OIR6wSJsEj4BNx39CLCzwIJt4HNAPwwso8LC4JKlc1EDTljjujNXwgJwS/cngGMhY5uE9x79KMVulQDfBHnZ6p/06FeF9SNrXCEp4SGcR5V2yPESs6rDmna4W9BXPTKJtAqwHljLN68OvNX9B6hSfTbgAxKy13QbZdinSDCVwBylWcehC1/5lHJIBMxZ469sTKAtwf9V3TfZvYMKUwnmfrCq24cBWyBNwrhuTW6YI4x11FXUoIp8XMdISAV11B9bY18plh72Ssa+poH7wKsMOyBNQhO47chCMfXFGY8DewXbmORmCqrsjVlj32XG9W+wxEbyXSzrtkFyqkW4JLRIH+d7GT7uWP0KcFiwi0lXjlKG70VB3nTWlTCD+r8QhC8xutm9yEeU6YCuRfKGfOgEdL0gi2gvCW6CKntsJIhX0xwIJbu+wkdCDHy3xg3gWcDHdd3O0tvbHNhnu1KBb4wSVoDT5Dh2WxVFb4M+nPkDPgaK//EbYwq/AddceNkIkiqGAAAAAElFTkSuQmCC';translation.hidden=kills<17;world.appendChild(translation);
+    const missingMessage=document.createElement('div');missingMessage.className='c17-missing-message';missingMessage.hidden=true;missingMessage.setAttribute('role','status');missingMessage.textContent='You left the porta potty unlocked… it looks like one of your markers went missing!';wall.appendChild(missingMessage);
+    let missingBlue=false,missingTimer=0;
+    function clearMissingMessage(){clearTimeout(missingTimer);missingMessage.hidden=true;}
+    function unlockHuman(){translation.hidden=false;missingBlue=true;blueMarker.hidden=true;blueMarker.disabled=true;if(color==='blue')chooseColor('black');missingMessage.hidden=false;missingTimer=setTimeout(clearMissingMessage,4200);}
+    function restoreMarker(){clearMissingMessage();missingBlue=false;blueMarker.hidden=false;blueMarker.disabled=false;}
     function showScore(){score.textContent=String(kills);score.hidden=!kills;}
     showScore();
     let flyTimer=0,flyMotion=null,fx=0,fy=0,flyAngle=0,flyState='hidden',anchor=null,tap=null,lastCamera=null;
@@ -2449,7 +2457,7 @@ function c17OpenDrawingWall() {
       oval(8,8,1.65,1.1,.3,'#29271f');oval(7.5,6.9,.95,.65,.3,'#1e1d19');
       flyRemains.appendChild(mark);
     }
-    function squashFly(){clearTimeout(flyTimer);flyState='squash';tap=null;leaveFlyRemains();fly.classList.add('squashed');kills++;showScore();try{localStorage.setItem(scoreKey,String(kills));}catch(_){}flyLater(()=>{fly.hidden=true;fly.classList.remove('squashed');anchor=null;flyState='hidden';flyLater(flySpawn,flyRandom(1800,4500));},850);}
+    function squashFly(){clearTimeout(flyTimer);flyState='squash';tap=null;leaveFlyRemains();fly.classList.add('squashed');kills++;showScore();if(kills===17)unlockHuman();try{localStorage.setItem(scoreKey,String(kills));}catch(_){}flyLater(()=>{fly.hidden=true;fly.classList.remove('squashed');anchor=null;flyState='hidden';flyLater(flySpawn,kills===17&&missingBlue?4400:flyRandom(1800,4500));},850);}
     function startFly(){stopFly();if(!document.hidden&&!flyReduced.matches)flyLater(flySpawn,flyRandom(1000,3500));}
     function flyDistance(p){return Math.hypot(p.x-fx-5,p.y-fy-5);}
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFly();else if(!wall.hidden)startFly();});
@@ -2536,6 +2544,7 @@ function c17OpenDrawingWall() {
     }
     function cancelSession() {removeActive();session.forEach(s=>s.node.remove());session=[];}
     function chooseColor(next) {
+      if(next==='blue'&&missingBlue)next='black';
       color=next;toggle.setAttribute('aria-pressed',String(next==='black'));
       wall.querySelectorAll('[data-wall-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wallColor===next)));
       wall.dataset.ink=next;
@@ -2561,7 +2570,7 @@ function c17OpenDrawingWall() {
     function close() {
       if(saving)return;
       if(drawMode && (session.length||active)) {notice('Save your mark or cancel it before leaving.');return;}
-      stopFly();flyRemains.replaceChildren();setDrawing(false);wall.hidden=true;pointers.clear();gesture=null;
+      stopFly();flyRemains.replaceChildren();restoreMarker();setDrawing(false);wall.hidden=true;pointers.clear();gesture=null;
       document.documentElement.classList.remove('c17-drawing-open');if(restoreFocus)restoreFocus.focus();
     }
     function beginGesture() {
