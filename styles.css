@@ -1873,12 +1873,9 @@ body {
 }
 
 /* Explorable chalk wall: artwork stays separate from the expandable surface. */
-#c17DrawingWall[hidden] {display:none!important;}
 #c17DrawingWall {position:fixed;inset:0;z-index:200000;background:#101312;color:#eee;isolation:isolate;}
 .c17-drawing-viewport {position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;outline:none;}
-.c17-drawing-viewport:active {cursor:grabbing;}
 .c17-drawing-world {position:absolute;left:0;top:0;width:3200px;height:2400px;transform-origin:0 0;background-color:#111513;background-image:radial-gradient(ellipse at 25% 30%,#343c302a,transparent 65%),repeating-linear-gradient(7deg,transparent 0 13px,#e3ecd703 14px 15px);}
-.c17-drawing-art {position:absolute;display:block;object-fit:contain;user-select:none;-webkit-user-select:none;pointer-events:none;}
 .c17-drawing-center {left:1150px;top:975px;width:900px;height:450px;}
 .c17-drawing-dcsp {left:350px;top:380px;width:540px;height:540px;}
 .c17-drawing-coke {left:2240px;top:1480px;width:510px;height:540px;}
@@ -2553,7 +2550,6 @@ html.c17-drawing-open {overflow:hidden;}
    LOCKED PASS — intro execution corrections
    CPR: surgical overrides only. No redesign.
 ========================================================= */
-:root { --avatar-size-locked: 72px; --avatar-half-locked: 36px; }
 
 .profile {
   width: var(--avatar-size-locked) !important;
@@ -5205,8 +5201,6 @@ html.c17-drawing-open {overflow:hidden;}
   pointer-events: none !important;
 }
 
-#turtle.turtle.homie-full .homie-frame { z-index: 2 !important; }
-
 /* Pixel panic must visibly surround the shell. */
 #turtle.turtle.homie-full .homie-fx { z-index: 4 !important; }
 
@@ -5214,10 +5208,6 @@ html.c17-drawing-open {overflow:hidden;}
   z-index: 1 !important;
   opacity: 0 !important;
   visibility: hidden !important;
-}
-#turtle.turtle.homie-full .homie-fx.active {
-  opacity: 1 !important;
-  visibility: visible !important;
 }
 
 /* Before the finale Homie obeys his assigned loader coordinates. */
@@ -5249,11 +5239,6 @@ html.c17-drawing-open {overflow:hidden;}
 @keyframes homieRunForHisDigitalLife {
   0%   { left: 51% !important; }
   100% { left: 75% !important; }
-}
-
-#turtle.turtle.homie-full.through-door {
-  opacity: 0 !important;
-  visibility: hidden !important;
 }
 
 /* THE DOOR IS THE CUT.
@@ -9563,11 +9548,6 @@ body,
 }
 
 html.frost-conquering .screen,
-html.frost-dead-world .screen {
-  background: transparent !important;
-}
-
-html.frost-conquering .screen,
 html.frost-dead-world .screen,
 html.frost-time-stop .screen {
   position: relative !important;
@@ -9583,11 +9563,6 @@ html.frost-time-stop .screen {
   pointer-events: none;
   opacity: 0;
   filter: saturate(.82) contrast(1.18) brightness(.84);
-}
-
-.c17-frost-overlay.frost-grow .c17-frost-canvas,
-.c17-frost-overlay.frost-complete .c17-frost-canvas {
-  opacity: 1;
 }
 
 .c17-frozen-snowflake-anchor {
@@ -10147,13 +10122,6 @@ html.frost-dead-world .profile {
   box-shadow: 0 0 0 2px rgba(57,128,165,.72), 0 0 15px rgba(188,236,247,.72), 0 0 34px rgba(44,119,154,.42) !important;
 }
 
-.c17-tawnya-reveal.tawnya-rewriting,
-.c17-tawnya-reveal.tawnya-complete {
-  opacity: 1 !important;
-  visibility: visible !important;
-  clip-path: none !important;
-}
-
 .c17-tawnya-reveal img {
   display: block !important;
   width: 100% !important;
@@ -10195,32 +10163,11 @@ html.frost-dead-world .profile {
   isolation: isolate !important;
 }
 
-.c17-tawnya-reveal img {
-  position: absolute !important;
-  inset: 0 !important;
-  z-index: 2 !important;
-  display: block !important;
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  border-radius: 50% !important;
-  object-fit: cover !important;
-  object-position: center center !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  filter: none !important;
-  transform: none !important;
-}
-
 .c17-tawnya-reveal.tawnya-rewriting,
 .c17-tawnya-reveal.tawnya-complete {
   clip-path: none !important;
   opacity: 1 !important;
   visibility: visible !important;
-}
-
-.c17-tawnya-reveal.tawnya-complete {
-  pointer-events: auto !important;
 }
 
 
@@ -12867,7 +12814,6 @@ body.employment-open { overflow:hidden; }
   background:linear-gradient(180deg,#082a57 0%,#041a3b 54%,#020d22 100%) !important;
   color:#eef9ff !important;
 }
-.c17-poth-admin[hidden] { display:none !important; }
 .c17-poth-admin-head {
   display:flex !important;align-items:center !important;gap:12px !important;
   padding:2px 0 16px !important;border-bottom:1px solid rgba(139,209,249,.16) !important;
@@ -13373,10 +13319,6 @@ body.employment-open { overflow:hidden; }
   96%  { clip-path:inset(0 78% 0 0); }
   100% { left:76% !important; clip-path:inset(0 100% 0 0); }
 }
-#turtle.turtle.homie-full.through-door {
-  opacity:0 !important;
-  visibility:hidden !important;
-}
 
 
 /* =========================================================
@@ -13423,19 +13365,10 @@ body.employment-open { overflow:hidden; }
   image-rendering: pixelated !important;
 }
 
-#turtle.turtle.homie-full .homie-frame {
-  z-index: 2 !important;
-}
-
 #turtle.turtle.homie-full .homie-fx {
   z-index: 5 !important;
   opacity: 0 !important;
   visibility: hidden !important;
-}
-
-#turtle.turtle.homie-full .homie-fx.active {
-  opacity: 1 !important;
-  visibility: visible !important;
 }
 
 /* Preserve the same small scale while he breaks character and runs. */
@@ -13632,10 +13565,6 @@ body.employment-open { overflow:hidden; }
   93%  { clip-path:inset(0 70% 0 0); }
   97%  { clip-path:inset(0 88% 0 0); }
   100% { left:var(--lh-run-end,76%) !important; clip-path:inset(0 100% 0 0); }
-}
-#turtle.turtle.homie-full.through-door {
-  opacity:0 !important;
-  visibility:hidden !important;
 }
 
 /* Finale retirement: symbol remains because it lives outside loaderScene. */
@@ -14998,7 +14927,6 @@ html.c17-trust-entered #signalGhost {display:none!important;}
 .c17-is-drawing .c17-marker-toggle {transform:translateY(-7px) rotate(0deg) scale(1.1);}
 .c17-is-drawing .c17-ink-red {transform:translate(-66px,-2px) rotate(-27deg);animation:c17RedMarkerOut .34s ease-out;}
 .c17-is-drawing .c17-ink-blue {transform:translate(74px,-2px) rotate(27deg);animation:c17BlueMarkerOut .34s ease-out;}
-.c17-is-drawing .c17-marker-tools {right:max(128px,env(safe-area-inset-right));}
 .c17-ink-choice[aria-pressed="true"] {filter:drop-shadow(0 0 3px #eee) drop-shadow(0 2px 3px #0005);}
 .c17-is-drawing .c17-marker-toggle[aria-pressed="true"] {filter:drop-shadow(0 0 3px #eee) drop-shadow(0 2px 3px #0005);}
 .c17-is-drawing .c17-drawing-viewport {cursor:crosshair;}
@@ -15027,6 +14955,10 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 .c17-drawing-coke {left:6758px;top:7296px;width:1024px;height:1101px;transform:none;}
 .c17-drawing-dcsp {left:12083px;top:8320px;width:1613px;height:1152px;transform:none;}
 .c17-drawing-human {left:13286px;top:5197px;width:1459px;height:307px;transform:none;}
+.c17-human-translation {left:13184px;top:5000px;width:1664px;height:589px;object-fit:fill;transform:none;}
+#c17DrawingWall .c17-missing-message {position:absolute;inset:0;z-index:8;display:grid;place-items:center;text-align:center;padding:32px;background:#000b;color:#eee;font:italic 19px/1.5 Georgia,serif;pointer-events:none;animation:c17MissingMarkerNotice 4.2s both;}
+@keyframes c17MissingMarkerNotice {0%,100%{opacity:0}15%,80%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#c17DrawingWall .c17-missing-message{animation:none;}}
 .c17-drawing-snowball {left:2304px;top:2637px;width:1050px;height:845px;transform:none;}
 .c17-drawing-tp {left:5888px;top:2176px;width:1254px;height:1126px;transform:none;}
 .c17-drawing-poop {left:5760px;top:2381px;width:4301px;height:4326px;transform:none;}
