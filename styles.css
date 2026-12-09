@@ -14955,7 +14955,7 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 .c17-drawing-coke {left:6758px;top:7296px;width:1024px;height:1101px;transform:none;}
 .c17-drawing-dcsp {left:12083px;top:8320px;width:1613px;height:1152px;transform:none;}
 .c17-drawing-human {left:13286px;top:5197px;width:1459px;height:307px;transform:none;}
-.c17-human-translation {left:13184px;top:5000px;width:1664px;height:589px;object-fit:fill;transform:none;}
+.c17-human-translation {left:13286px;top:5197px;width:1459px;height:307px;object-fit:contain;transform:none;}
 #c17DrawingWall .c17-missing-message {position:absolute;inset:0;z-index:8;display:grid;place-items:center;text-align:center;padding:32px;background:#000b;color:#eee;font:italic 19px/1.5 Georgia,serif;pointer-events:none;animation:c17MissingMarkerNotice 4.2s both;}
 @keyframes c17MissingMarkerNotice {0%,100%{opacity:0}15%,80%{opacity:1}}
 @media(prefers-reduced-motion:reduce){#c17DrawingWall .c17-missing-message{animation:none;}}
