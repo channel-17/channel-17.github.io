@@ -14535,18 +14535,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   position:absolute;
   right:clamp(12px,4vw,34px);
   bottom:clamp(12px,3.5vh,30px);
-  width:clamp(38px,9vw,58px);
-  height:clamp(38px,9vw,58px);
+  width:clamp(47.5px,11.25vw,72.5px);
+  height:clamp(47.5px,11.25vw,72.5px);
   padding:0;
   border:0;
   background:transparent;
   cursor:pointer;
-  opacity:.72;
+  opacity:1;
   z-index:9;
   -webkit-tap-highlight-color:transparent;
   touch-action:manipulation;
 }
-.golden-roach-button img{width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 0 4px rgba(60,255,128,.22))}
+.golden-roach-button img{
+  width:100%;height:100%;display:block;object-fit:contain;
+  /* Roach.Button.PNG artwork occupies the lower-left of its transparent canvas. */
+  transform:translate(35.17%,-21.33%)!important;
+  filter:sepia(1) saturate(3) hue-rotate(350deg) brightness(2.4);
+  animation:c17GoldenRoachGlint 12s ease-in-out infinite;
+}
+@keyframes c17GoldenRoachGlint{
+  0%,92%,100%{filter:sepia(1) saturate(3) hue-rotate(350deg) brightness(2.4)}
+  96%{filter:sepia(1) saturate(2.2) hue-rotate(350deg) brightness(3.4)}
+}
+@media(prefers-reduced-motion:reduce){.golden-roach-button img{animation:none}}
 .golden-roach-button:active{transform:scale(.94);opacity:1}
 .golden-roach-overlay[hidden]{display:none!important}
 .golden-roach-overlay{
@@ -14581,7 +14592,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 html.golden-roach-open,html.golden-roach-open body{overflow:hidden!important}
 @media(max-width:560px){
-  .golden-roach-button{right:12px;bottom:12px;width:46px;height:46px}
+  .golden-roach-button{right:12px;bottom:12px;width:57.5px;height:57.5px}
   .golden-roach-overlay{padding:4px}
 }
 
