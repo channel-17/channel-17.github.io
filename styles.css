@@ -14541,23 +14541,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   border:0;
   background:transparent;
   cursor:pointer;
-  opacity:1;
+  opacity:.72;
   z-index:9;
   -webkit-tap-highlight-color:transparent;
   touch-action:manipulation;
 }
-.golden-roach-button img{
-  width:100%;height:100%;display:block;object-fit:contain;
-  /* Roach.Button.PNG artwork occupies the lower-left of its transparent canvas. */
-  transform:translate(35.17%,-21.33%)!important;
-  filter:sepia(1) saturate(3) hue-rotate(350deg) brightness(2.4);
-  animation:c17GoldenRoachGlint 12s ease-in-out infinite;
-}
-@keyframes c17GoldenRoachGlint{
-  0%,92%,100%{filter:sepia(1) saturate(3) hue-rotate(350deg) brightness(2.4)}
-  96%{filter:sepia(1) saturate(2.2) hue-rotate(350deg) brightness(3.4)}
-}
-@media(prefers-reduced-motion:reduce){.golden-roach-button img{animation:none}}
+.golden-roach-button img{width:100%;height:100%;display:block;object-fit:contain;transform:translate(35.17%,-21.33%)!important;filter:grayscale(1) brightness(2.8) sepia(1) saturate(3.5)}
 .golden-roach-button:active{transform:scale(.94);opacity:1}
 .golden-roach-overlay[hidden]{display:none!important}
 .golden-roach-overlay{
@@ -14805,6 +14794,11 @@ html.c17-trust-entered #home .nodes {animation:c17NodesArrive 1s .65s ease both!
 @keyframes c17NodesArrive {from{opacity:0}to{opacity:1}}
 html.c17-trust-transition #home .survivor-chalk,
 html.c17-trust-transition #home .golden-roach-button {visibility:hidden!important;}
+/* Reveal auxiliary entrances only after the Station navigation has arrived. */
+html.c17-trust-entered #home .golden-roach-button {animation:c17RoachEntrance 0.7s 1.65s ease both;}
+html.c17-trust-entered #home .survivor-chalk {animation:c17PeepEntrance 0.7s 1.65s ease both;}
+@keyframes c17RoachEntrance {from{opacity:0;visibility:hidden}to{opacity:.72;visibility:visible}}
+@keyframes c17PeepEntrance {from{opacity:0;visibility:hidden}to{opacity:.58;visibility:visible}}
 .c17-station-pulse {position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:80;}
 #home .node.c17-node-hit {border-color:#cfff48!important;color:#edffbf!important;box-shadow:0 0 18px #b6f13b66!important;transition:box-shadow .25s,border-color .25s;}
 #home .golden-roach-button {left:var(--c17-roach-x,50%)!important;right:auto!important;bottom:auto!important;top:var(--c17-roach-y,calc(100% - 64px))!important;transform:translateX(-50%)!important;}
@@ -14954,7 +14948,7 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 
 /* Approved wall, 2026-11-07. The opening is centered at the yellow reference (7680,5120).
    Artwork and surface remain full resolution, independent of the distant molded geometry. */
-#home .survivor-chalk {width:36px!important;height:36px!important;opacity:.58!important;transform:none!important;bottom:max(20px,env(safe-area-inset-bottom))!important;}
+#home .survivor-chalk {width:36px!important;height:36px!important;opacity:.58;transform:none!important;bottom:max(20px,env(safe-area-inset-bottom))!important;}
 #home .survivor-chalk span {inset:0!important;width:auto!important;height:auto!important;box-shadow:none!important;}
 .c17-drawing-world {background-color:#969694;background-image:var(--c17-plastic);background-size:800px 1200px;}
 .c17-wall-panel {position:absolute;border-radius:110px;background:transparent;box-shadow:inset 30px 45px 32px #25282499,inset -14px -26px 22px #dddcd288,0 15px 9px #dfded45b;pointer-events:none;}
