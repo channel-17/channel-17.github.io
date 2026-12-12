@@ -4268,10 +4268,10 @@ function ensureTawnyaProfileOverlay() {
           html: `<div class="c17-dossier-kicker">SOCIAL CONNECTIONS</div><h2>Friends &amp; Family</h2><section class="c17-private-friends-page" aria-label="Friends list private"><div class="c17-private-friends-lock" aria-hidden="true">🔒</div><p>This user’s friends list is set to private.</p></section>`
         },
         honorable: {
-          label: "HONORABLE MENTIONS",
-          html: `<div class="c17-dossier-kicker">PERSONAL // HONORABLE MENTIONS</div>
-            <h2>Honorable Mentions</h2>
-            <section class="c17-honorable-directory" aria-label="Honorable Mentions">
+          label: "LOCAL TS",
+          html: `<div class="c17-dossier-kicker">PERSONAL // LOCAL TS</div>
+            <h2 class="c17-local-title"><img src="T.Local.PNG" alt="Local Ts" width="1938" height="811"></h2>
+            <section class="c17-honorable-directory" aria-label="Local Ts">
               <article class="c17-honorable-entry">
                 <div class="c17-honorable-identity">
                   <img class="c17-honorable-avatar" src="T.Scales.PNG" alt="Scales">
