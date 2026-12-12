@@ -14987,6 +14987,7 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 
 /* C17: Honorable Mentions lives in its own PERSONAL side tab. */
 /* Honorable Mentions — equal presentation, full-width biographies. */
+.c17-local-title img { display:block; width:100%; max-width:480px; height:auto; margin:0 auto; object-fit:contain; }
 .c17-honorable-directory { margin-top:18px; display:flex; flex-direction:column; }
 .c17-honorable-entry { padding:16px 12px; color:#e4f2ff; min-width:0; }
 .c17-honorable-entry + .c17-honorable-entry { border-top:1px solid rgba(113,185,255,.28); }
