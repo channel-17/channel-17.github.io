@@ -2879,9 +2879,12 @@ const FROZEN_SOCIAL_ASSET_MAP = new Map([
 
 let tawnyaRevealNode = null;
 let tawnyaProfileOverlay = null;
-const c17EyeEpoch = performance.now();
+let c17EyeEpoch = null;
+const c17EyeInterval = 50000;
+const c17EyeClosedDuration = 3000;
 function c17EyePhase(now = performance.now()) {
-  return (now - c17EyeEpoch) % 63000;
+  const elapsed = now - c17EyeEpoch;
+  return elapsed < c17EyeInterval ? elapsed : c17EyeInterval + (elapsed - c17EyeInterval) % c17EyeInterval;
 }
 let tawnyaHoldTimer = null;
 let tawnyaHoldPointerId = null;
@@ -4716,19 +4719,20 @@ function ensureTawnyaProfileOverlay() {
     };
     if (window.ResizeObserver) new ResizeObserver(measure).observe(friendsViewport);
     window.addEventListener('resize', measure, { passive: true });
+    if (c17EyeEpoch === null) c17EyeEpoch = performance.now();
     let timer;
     const syncEye = () => {
       clearTimeout(timer);
       const phase = c17EyePhase();
-      const closed = phase >= 60000;
+      const closed = phase >= c17EyeInterval && phase < c17EyeInterval + c17EyeClosedDuration;
       illuminatiEye.classList.toggle('c17-eye-is-closed', closed);
-      timer = setTimeout(syncEye, Math.ceil((closed ? 63000 : 60000) - phase));
+      timer = setTimeout(syncEye, Math.max(1, Math.ceil((closed ? c17EyeInterval + c17EyeClosedDuration : phase < c17EyeInterval ? c17EyeInterval : 2 * c17EyeInterval) - phase)));
     };
     document.addEventListener('visibilitychange', syncEye);
     window.addEventListener('pageshow', syncEye);
     illuminatiEye.addEventListener('click', () => {
       syncEye();
-      if (c17EyePhase() >= 60000) openIlluminatiCountdown();
+      if (illuminatiEye.classList.contains("c17-eye-is-closed")) openIlluminatiCountdown();
     });
     syncEye();
   }
