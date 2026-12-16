@@ -15023,3 +15023,23 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
   touch-action:pan-y !important;
 }
 
+
+/* Pass It Back R3 — Station-local contact interface. */
+#home .nodes {transition:filter .32s ease;}
+#home.c17-pass-active .nodes {filter:brightness(0);pointer-events:none;}
+.c17-pass-form[hidden]{display:none!important;}
+.c17-pass-form{position:absolute;z-index:90;display:grid;grid-template-rows:44px minmax(80px,1fr) 42px;gap:12px;background:#000;opacity:0;transition:opacity .32s ease;}
+.c17-pass-form.c17-pass-visible{opacity:1;}
+.c17-pass-form[inert]{pointer-events:none;}
+.c17-pass-field{position:relative;border:1px solid #353535;background:#000;min-width:0;}
+.c17-pass-field input,.c17-pass-field textarea{box-sizing:border-box;width:100%;height:100%;padding:10px 12px;border:0;outline:none;background:transparent;color:#eee;font:16px/1.4 system-ui,sans-serif;resize:none;}
+.c17-pass-field:focus-within{border-color:#666;}
+.c17-pass-ink{position:absolute;left:12px;right:10px;top:10px;pointer-events:none;color:#777;font-family:"Rock Salt","Reenie Beanie","Segoe Print",cursive;font-size:clamp(10px,2.8vw,14px);line-height:1.8;}
+.c17-pass-word,.c17-pass-letter{display:inline-block;white-space:pre;}
+.c17-pass-ink.c17-smoke .c17-pass-letter{animation:c17InkSmoke .85s ease-out both;animation-delay:var(--delay);}
+@keyframes c17InkSmoke{0%{opacity:1;filter:blur(0);transform:translate(0,0)}35%{opacity:.48;filter:blur(2px);transform:translate(var(--drift),-9px) scale(1.15,1.5)}100%{opacity:0;filter:blur(7px);transform:translate(var(--drift),-42px) scale(1.8,2.7)}}
+.c17-pass-close{position:absolute;right:0;top:-34px;color:#dc143c;background:none;border:0;font-size:26px;line-height:30px;cursor:pointer;}
+.c17-pass-submit{background:#000;border:1px solid #353535;color:rgba(242,238,229,.72);font:inherit;font-size:.76rem;letter-spacing:3px;cursor:pointer;}
+.c17-pass-submit:disabled,.c17-pass-close:disabled{opacity:.48;cursor:default;}
+.c17-pass-status{position:absolute;top:100%;left:0;right:0;padding-top:5px;color:#aaa;font:12px/1.3 system-ui,sans-serif;text-align:center;}
+@media(prefers-reduced-motion:reduce){.c17-pass-ink.c17-smoke .c17-pass-letter{animation:none;opacity:0}.c17-pass-form,#home .nodes{transition:none}}
