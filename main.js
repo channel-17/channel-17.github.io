@@ -6149,3 +6149,113 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
     }
   });
 })();
+
+
+/* Pass It Back R3 — Station-local contact interface and C17 Relay. */
+(()=>{
+ const home=document.getElementById('home'),open=document.getElementById('c17PassOpen'),form=document.getElementById('c17PassForm');
+ if(!home||!open||!form)return;
+ const relay='https://script.google.com/macros/s/AKfycbzG5hxgKCa_WklWQD2-gJ6YJlfkukhF5dXV1SjaL_rEgAeCyFxm7CK1rM8mH4jhad-b/exec';
+ const nav=open.closest('nav'),core=nav.parentElement,status=form.querySelector('.c17-pass-status');
+ const cancel=form.querySelector('.c17-pass-close'),submit=form.querySelector('.c17-pass-submit');
+ const nickname=form.elements.namedItem('name'),message=form.elements.namedItem('message'),website=form.elements.namedItem('website');
+ let hideTimer,openingFrame,sending=false;
+ const inks=[];
+ function place(){
+  const n=nav.getBoundingClientRect(),c=core.getBoundingClientRect();
+  const height=Math.max(n.height,190);
+  let top=n.top;
+  const vv=window.visualViewport;
+  // Preserve the normal Station position. If a mobile keyboard covers it,
+  // shift only the contact form upwards into the usable viewport.
+  if(vv&&Math.abs(vv.scale-1)<.02&&vv.height<window.innerHeight-80){
+   const first=vv.offsetTop+40,last=vv.offsetTop+vv.height-height-35;
+   top=Math.max(first,Math.min(top,last));
+  }
+  Object.assign(form.style,{left:(n.left-c.left)+'px',top:(top-c.top)+'px',width:n.width+'px',height:height+'px'});
+ }
+ for(const field of form.querySelectorAll('.c17-pass-field')){
+  const input=field.querySelector('input,textarea'),ink=field.querySelector('.c17-pass-ink'),phrase=ink.textContent;
+  let i=0;
+  // Keep whole words together while each letter has its own smoke motion.
+  ink.replaceChildren(...phrase.split(/( )/).map(word=>{
+   const group=document.createElement('span');
+   group.className='c17-pass-word';
+   if(word===' '){group.textContent=' ';return group;}
+   for(const letter of Array.from(word)){
+    const s=document.createElement('span');s.className='c17-pass-letter';s.textContent=letter;
+    s.style.setProperty('--delay',Math.min(i*24,480)+'ms');
+    s.style.setProperty('--drift',((i%5)-2)*4+'px');
+    group.appendChild(s);i++;
+   }
+   return group;
+  }));
+  const sync=()=>ink.classList.toggle('c17-smoke',input.value.length>0);
+  inks.push(sync);
+  input.addEventListener('input',()=>{sync();if(!sending)status.textContent='';});
+  sync();
+ }
+ function close(){
+  if(sending)return;
+  clearTimeout(hideTimer);cancelAnimationFrame(openingFrame);
+  form.classList.remove('c17-pass-visible');form.inert=true;
+  home.classList.remove('c17-pass-active');nav.inert=false;
+  open.setAttribute('aria-expanded','false');open.focus({preventScroll:true});
+  hideTimer=setTimeout(()=>{form.hidden=true;},340);
+ }
+ open.addEventListener('click',e=>{
+  e.preventDefault();clearTimeout(hideTimer);cancelAnimationFrame(openingFrame);
+  place();form.hidden=false;form.inert=false;nav.inert=true;
+  home.classList.add('c17-pass-active');open.setAttribute('aria-expanded','true');
+  inks.forEach(sync=>sync());
+  openingFrame=requestAnimationFrame(()=>{form.classList.add('c17-pass-visible');cancel.focus({preventScroll:true});});
+ });
+ cancel.addEventListener('click',close);
+ form.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close();}});
+ const reposition=()=>{if(!form.hidden&&!form.inert)place();};
+ window.addEventListener('resize',reposition,{passive:true});
+ window.visualViewport?.addEventListener('resize',reposition,{passive:true});
+ window.visualViewport?.addEventListener('scroll',reposition,{passive:true});
+ function busy(on){
+  sending=on;submit.disabled=on;cancel.disabled=on;
+  nickname.readOnly=on;message.readOnly=on;
+  if(on)form.setAttribute('aria-busy','true');else form.removeAttribute('aria-busy');
+  submit.textContent=on?'Sending…':'Submit';
+ }
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(sending||form.inert)return;
+  const name=nickname.value.trim(),text=message.value.trim();
+  if(!name||!text||name.length>40||text.length>2000){
+   status.textContent='Enter a nickname and a message.';
+   (!name||name.length>40?nickname:message).focus({preventScroll:true});
+   return;
+  }
+  const body=new URLSearchParams({name,message:text,website:website.value});
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),25000);
+  busy(true);status.textContent='';
+  document.activeElement?.blur();
+  let sent=false;
+  try{
+   // A simple form POST avoids a CORS preflight. Do not claim success
+   // from an opaque response; the relay itself must acknowledge the send.
+   const response=await fetch(relay,{
+    method:'POST',body,mode:'cors',credentials:'omit',
+    redirect:'follow',referrerPolicy:'no-referrer',signal:controller.signal
+   });
+   if(!response.ok)throw new Error('Relay response unavailable');
+   const result=await response.json();
+   if(result&&result.ok===true)sent=true;
+   else if(result&&result.ok===false)status.textContent='Not sent. Try again in a moment.';
+   else throw new Error('Relay acknowledgement unavailable');
+  }catch(_){
+   status.textContent='Delivery not confirmed. Your message is still here.';
+  }finally{
+   clearTimeout(timeout);busy(false);
+  }
+  if(sent){
+   form.reset();inks.forEach(sync=>sync());status.textContent='';close();
+  }
+ });
+})();
