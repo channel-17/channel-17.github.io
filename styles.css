@@ -14961,12 +14961,14 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
    Position the visible art, not the empty canvas. Preserve the 44px button. */
 #home .c17-station-secrets .golden-roach-button {opacity:.92;overflow:hidden;}
 #home .c17-station-secrets .golden-roach-button img {position:absolute;left:50%;top:50%;width:128px;height:auto;max-width:none;max-height:none;display:block;object-fit:contain;transform:translate(-14.71%,-82.18%)!important;transform-origin:center;pointer-events:none;filter:grayscale(1) brightness(1.6) sepia(1) saturate(1.7) brightness(.96);}
-/* R6 Peep: a warm, overexposed aperture. Keep the cutout and hitbox fixed.
-   Short, asymmetric bloom follows the silhouette instead of making a circular halo. */
+/* R7 Peep: light behind a recessed cutout. A dark upper-left reveal
+   occludes the light face; a restrained warm spill follows the lower-right edge. */
 #home .c17-station-secrets .survivor-chalk {opacity:1;filter:none;overflow:visible;}
 #home .c17-station-secrets .survivor-chalk span {inset:9px!important;width:auto!important;height:auto!important;background:none;box-shadow:none!important;}
-#home .c17-station-secrets .survivor-chalk svg {filter:blur(.28px) drop-shadow(-.35px .25px .55px #fff7d8b3) drop-shadow(.65px -.65px 1.15px #ffe6a777) drop-shadow(-.75px 1px 2px #dabb6450);}
-#home .c17-station-secrets .survivor-chalk svg path {fill:url(#c17PeepLight);}
+#home .c17-station-secrets .survivor-chalk svg {filter:none;overflow:visible;}
+#home .c17-station-secrets .survivor-chalk svg .c17-peep-spill {fill:#e5c47d;opacity:.32;}
+#home .c17-station-secrets .survivor-chalk svg .c17-peep-depth {fill:url(#c17PeepDepth);}
+#home .c17-station-secrets .survivor-chalk svg .c17-peep-light {fill:url(#c17PeepLight);}
 #home .c17-station-secrets .golden-roach-button:active,
 #home .c17-station-secrets .survivor-chalk:active,
 #home .c17-station-secrets .survivor-chalk:focus-visible {opacity:.9;}
