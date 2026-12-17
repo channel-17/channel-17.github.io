@@ -14792,30 +14792,27 @@ html.c17-snail-open .c17-dossier-overlay > .c17-tawnya-dossier {display:none !im
 html.c17-trust-transition #home .nodes {animation:none!important;opacity:0!important;}
 html.c17-trust-entered #home .nodes {animation:c17NodesArrive 1s .65s ease both!important;}
 @keyframes c17NodesArrive {from{opacity:0}to{opacity:1}}
-html.c17-trust-transition #home .survivor-chalk,
-html.c17-trust-transition #home .golden-roach-button {visibility:hidden!important;}
-/* Reveal auxiliary entrances only after the Station navigation has arrived. */
-html.c17-trust-entered #home .golden-roach-button {animation:c17RoachEntrance 0.7s 1.65s ease both;}
-html.c17-trust-entered #home .survivor-chalk {animation:c17PeepEntrance 0.7s 1.65s ease both;}
-@keyframes c17RoachEntrance {from{opacity:0;visibility:hidden}to{opacity:.72;visibility:visible}}
-@keyframes c17PeepEntrance {from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+/* Both corner groups wait for the same approved Station entrance. */
+#home .c17-station-corner {visibility:hidden;opacity:0;}
+html.c17-trust-transition #home .c17-station-corner {visibility:hidden!important;}
+html.c17-trust-entered #home .c17-station-corner {animation:c17CornerEntrance .7s 1.65s ease both;}
+@keyframes c17CornerEntrance {from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
 .c17-station-pulse {position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:80;}
 #home .node.c17-node-hit {border-color:#cfff48!important;color:#edffbf!important;box-shadow:0 0 18px #b6f13b66!important;transition:box-shadow .25s,border-color .25s;}
-#home .golden-roach-button {left:var(--c17-roach-x,50%)!important;right:auto!important;bottom:auto!important;top:var(--c17-roach-y,calc(100% - 64px))!important;transform:translateX(-50%)!important;}
 #home .home-core {overflow:visible!important;}
-#home .survivor-chalk {position:fixed!important;right:7vw!important;bottom:18px!important;width:24px!important;height:30px!important;transform:rotate(-8deg)!important;}
-#home .survivor-chalk span {width:3px!important;height:16px!important;top:7px!important;left:10px!important;box-shadow:none!important;}
 /* Corrected arrival: only the outer pyramid dissolves; inner art never travels. */
 html.c17-trust-transition #signalNode {visibility:visible!important;}
 html.c17-trust-transition #signalNode > :not(#outerSymbol) {visibility:hidden!important;}
 html.c17-trust-transition #outerSymbol {visibility:visible!important;}
 html.c17-trust-transition #signalNode {background:transparent!important;box-shadow:none!important;}
 /* Motion belongs to the carrier; visible breathing belongs to its entire core. */
-.c17-pulse-core {display:block;width:6px;height:6px;margin:-3px;border-radius:50%;background:#cfff48;box-shadow:0 0 7px #b2ed42,0 0 15px #a7ea4270;animation:c17WholePulse 2.8s ease-in-out infinite;}
+/* A quiet halo follows the breathing core, with the same opacity and color. */
+.c17-pulse-core {position:relative;isolation:isolate;display:block;width:6px;height:6px;margin:-3px;border-radius:50%;color:#cfff48;background:#cfff48;box-shadow:0 0 7px #b2ed42,0 0 15px #a7ea4270;animation:c17WholePulse 2.8s ease-in-out infinite;}
+.c17-pulse-core::before {content:"";position:absolute;z-index:-1;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,currentColor 0%,transparent 70%);opacity:.17;pointer-events:none;}
 @keyframes c17WholePulse {0%,100%{opacity:.22;transform:scale(.58)}50%{opacity:1;transform:scale(1.2)}}
-.c17-core-ember {background:#ff862b;box-shadow:0 0 8px #ff7225,0 0 15px #ff5d2460;}
+.c17-core-ember {color:#ff862b;background:#ff862b;box-shadow:0 0 8px #ff7225,0 0 15px #ff5d2460;}
 .c17-core-jinx {animation:c17JinxSignal 3.6s ease-in-out infinite;}
-@keyframes c17JinxSignal {0%,100%{background:#b4ff43;box-shadow:0 0 9px #b4ff43;opacity:.85;transform:scale(.85)}40%{opacity:.25}50%{background:#a94cff;box-shadow:0 0 12px #a94cff;opacity:1;transform:scale(1.15)}90%{opacity:.3}}
+@keyframes c17JinxSignal {0%,100%{color:#b4ff43;background:#b4ff43;box-shadow:0 0 9px #b4ff43;opacity:.85;transform:scale(.85)}40%{opacity:.25}50%{color:#a94cff;background:#a94cff;box-shadow:0 0 12px #a94cff;opacity:1;transform:scale(1.15)}90%{opacity:.3}}
 .c17-core-burning-out {animation:c17EmberDies 1.8s linear forwards!important;}
 @keyframes c17EmberDies {0%{opacity:.95;transform:scale(1)}20%{opacity:.2;transform:scale(.6)}32%{opacity:.8;transform:scale(.85)}50%{opacity:.12;transform:scale(.45)}62%{opacity:.5;transform:scale(.65)}80%{opacity:.08;transform:scale(.25)}100%{opacity:0;transform:scale(0);box-shadow:none}}
 
@@ -14949,8 +14946,32 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 
 /* Approved wall, 2026-11-07. The opening is centered at the yellow reference (7680,5120).
    Artwork and surface remain full resolution, independent of the distant molded geometry. */
-#home .survivor-chalk {width:36px!important;height:36px!important;opacity:1;transform:none!important;bottom:max(20px,env(safe-area-inset-bottom))!important;}
-#home .survivor-chalk span {inset:5px!important;width:auto!important;height:auto!important;box-shadow:none!important;}
+/* Station corner composition — matched to the approved mobile mockup.
+   Same optical row, generous hit targets; no change to the three rectangular nodes. */
+#home .c17-station-corner {position:fixed;bottom:max(15px,calc(env(safe-area-inset-bottom,0px) + 8px));display:flex;align-items:center;gap:0;z-index:9;pointer-events:none;}
+#home .c17-station-streams {left:max(9px,env(safe-area-inset-left,0px));}
+#home .c17-station-secrets {right:max(12px,env(safe-area-inset-right,0px));}
+#home .c17-station-stream {position:relative;display:grid;place-items:center;width:44px;height:44px;flex:none;pointer-events:none;}
+#home .c17-station-stream img {display:block;max-width:none;object-fit:contain;pointer-events:none;}
+#home .c17-station-spotify img {width:48px;height:48px;}
+#home .c17-station-apple img {width:39px;height:39px;}
+#home .c17-station-secrets .golden-roach-button,
+#home .c17-station-secrets .survivor-chalk {position:relative!important;inset:auto!important;width:44px!important;height:44px!important;flex:none;margin:0;padding:0;background:transparent;border:0;transform:none!important;pointer-events:auto;}
+#home .c17-station-secrets .golden-roach-button {opacity:.92;}
+#home .c17-station-secrets .golden-roach-button img {width:100%;height:100%;display:block;object-fit:contain;transform:var(--c17-roach-fit,scale(1.3))!important;transform-origin:center;pointer-events:none;filter:grayscale(1) brightness(3.35) sepia(.80) saturate(.76) brightness(1.10);}
+#home .c17-station-secrets .survivor-chalk {opacity:.48;filter:none;}
+#home .c17-station-secrets .survivor-chalk span {inset:9px!important;width:auto!important;height:auto!important;background:none;box-shadow:none!important;}
+#home .c17-station-secrets .survivor-chalk svg {filter:drop-shadow(0 0 1px #f8efc066);}
+#home .c17-station-secrets .survivor-chalk svg path {fill:#f8efc0;}
+#home .c17-station-secrets .golden-roach-button:active,
+#home .c17-station-secrets .survivor-chalk:active,
+#home .c17-station-secrets .survivor-chalk:focus-visible {opacity:.9;}
+#home .c17-station-secrets button:focus-visible {outline:1px solid #f8efc066;outline-offset:-2px;}
+/* Short viewports: use corners above the safe-area, but avoid shrinking the approved artwork. */
+@media(max-height:500px) {#home .c17-station-corner{bottom:max(3px,env(safe-area-inset-bottom,0px));}}
+@media(prefers-reduced-motion:reduce) {
+  html.c17-trust-entered:not(.c17-trust-transition) #home .c17-station-corner {animation:none;opacity:1;visibility:visible;}
+}
 .c17-drawing-world {background-color:#969694;background-image:var(--c17-plastic);background-size:800px 1200px;}
 .c17-wall-panel {position:absolute;border-radius:110px;background:transparent;box-shadow:inset 30px 45px 32px #25282499,inset -14px -26px 22px #dddcd288,0 15px 9px #dfded45b;pointer-events:none;}
 .c17-wall-pipe {position:absolute;left:0;top:0;bottom:0;width:870px;background-image:linear-gradient(90deg,#3d3e3e80,#999b9640 23%,#b4b5ae70 47%,#6c6e6970 81%,#393c3b99),var(--c17-plastic);background-size:auto,1024px 1536px;box-shadow:25px 0 55px #1b1d1b88;border-right:8px solid #6d706a;pointer-events:none;}
