@@ -5636,51 +5636,9 @@ function openChannel() {
     signalGhost.style.setProperty("display","none","important");
     document.documentElement.classList.remove("c17-trust-transition");
     document.documentElement.classList.add("c17-trust-entered");
-    // Keep this same body-level image: no handoff into a transformed ancestor.
-    c17PlaceRoach();
     c17StartStationPulses();
   });
-  c17PlaceRoach();
-  requestAnimationFrame(c17PlaceRoach);
 }
-
-function c17PlaceRoach() {
-  if(window.visualViewport && Math.abs(window.visualViewport.scale-1)>.01) return;
-  const button=document.getElementById("goldenRoachButton");
-  const img=button?.querySelector("img");
-  if(!img) return;
-  // The corner button stays fixed; only fit and center the illuminated PNG artwork.
-  function centerVisibleArt(){
-    if(!img.naturalWidth || !img.naturalHeight || !img.clientWidth || !img.clientHeight) return;
-    try {
-      const canvas=document.createElement("canvas");
-      const ratio=Math.min(1,256/Math.max(img.naturalWidth,img.naturalHeight));
-      canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
-      const ctx=canvas.getContext("2d",{willReadFrequently:true});
-      if(!ctx) return;
-      ctx.drawImage(img,0,0,canvas.width,canvas.height);
-      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-      let left=canvas.width,right=-1,top=canvas.height,bottom=-1;
-      for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
-        const i=(y*canvas.width+x)*4;
-        if(pixels[i+3]<=30 || Math.max(pixels[i],pixels[i+1],pixels[i+2])<=35) continue;
-        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
-      }
-      if(right<left || bottom<top) return;
-      const fit=Math.min(img.clientWidth/canvas.width,img.clientHeight/canvas.height);
-      const artW=(right-left+1)*fit,artH=(bottom-top+1)*fit;
-      // Target the visible art (not the transparent canvas) beside the peep.
-      const scale=Math.min(5,33/artW,29/artH);
-      const dx=(canvas.width/2-(left+right+1)/2)*fit*scale;
-      const dy=(canvas.height/2-(top+bottom+1)/2)*fit*scale;
-      img.style.setProperty("--c17-roach-fit",`translate(${dx}px,${dy}px) scale(${scale})`);
-      canvas.width=canvas.height=1;
-    } catch (_) { img.style.removeProperty("--c17-roach-fit"); }
-  }
-  if(img.complete)centerVisibleArt();else img.addEventListener("load",centerVisibleArt,{once:true});
-}
-window.addEventListener("resize",()=>{if(home.classList.contains("open")) c17PlaceRoach();},{passive:true});
-window.visualViewport?.addEventListener("resize",()=>{if(home.classList.contains("open")) c17PlaceRoach();},{passive:true});
 
 // Sparse signals cross a larger world. Only rare green signals visit a node.
 function c17PulseRoute(w,h,target,opening=false) {
