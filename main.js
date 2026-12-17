@@ -5646,41 +5646,36 @@ function openChannel() {
 
 function c17PlaceRoach() {
   if(window.visualViewport && Math.abs(window.visualViewport.scale-1)>.01) return;
-  const core=home.querySelector(".home-core"),last=home.querySelector(".nodes .node:last-child");
   const button=document.getElementById("goldenRoachButton");
-  if(!core || !last || !button) return;
-  const cr=core.getBoundingClientRect(),nr=last.getBoundingClientRect();
-  core.style.setProperty("--c17-roach-x",`${nr.left+nr.width/2-cr.left}px`);
-  const viewportBottom = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
-  const maxTop = viewportBottom - cr.top - button.offsetHeight - 18;
-  core.style.setProperty("--c17-roach-y",`${Math.min(nr.bottom-cr.top+52,maxTop)}px`);
-  const img=button.querySelector("img");
+  const img=button?.querySelector("img");
   if(!img) return;
+  // The corner button stays fixed; only fit and center the illuminated PNG artwork.
   function centerVisibleArt(){
-    if(!img.naturalWidth || !img.naturalHeight) return;
+    if(!img.naturalWidth || !img.naturalHeight || !img.clientWidth || !img.clientHeight) return;
     try {
       const canvas=document.createElement("canvas");
-      // Small sampling surface is enough to find transparent asset padding.
       const ratio=Math.min(1,256/Math.max(img.naturalWidth,img.naturalHeight));
       canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
-      const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      if(!ctx) return;
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
       const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
       let left=canvas.width,right=-1,top=canvas.height,bottom=-1;
-      // Center the illuminated roach, not the nearly black translucent PNG padding.
       for(let y=0;y<canvas.height;y++)for(let x=0;x<canvas.width;x++){
         const i=(y*canvas.width+x)*4;
-        if(pixels[i+3]<=24) continue;
-        top=Math.min(top,y);bottom=Math.max(bottom,y);
-        if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>35){left=Math.min(left,x);right=Math.max(right,x);}
+        if(pixels[i+3]<=30 || Math.max(pixels[i],pixels[i+1],pixels[i+2])<=35) continue;
+        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
       }
-      if(right<left) return;
-      const size=img.getBoundingClientRect();
-      const fit=Math.min(size.width/canvas.width,size.height/canvas.height);
-      const dx=(canvas.width/2-(left+right+1)/2)*fit;
-      const dy=(canvas.height/2-(top+bottom+1)/2)*fit;
-      img.style.transform=`translate(${dx}px,${dy}px)`;
+      if(right<left || bottom<top) return;
+      const fit=Math.min(img.clientWidth/canvas.width,img.clientHeight/canvas.height);
+      const artW=(right-left+1)*fit,artH=(bottom-top+1)*fit;
+      // Target the visible art (not the transparent canvas) beside the peep.
+      const scale=Math.min(5,33/artW,29/artH);
+      const dx=(canvas.width/2-(left+right+1)/2)*fit*scale;
+      const dy=(canvas.height/2-(top+bottom+1)/2)*fit*scale;
+      img.style.setProperty("--c17-roach-fit",`translate(${dx}px,${dy}px) scale(${scale})`);
       canvas.width=canvas.height=1;
-    } catch (_) { img.style.transform="none"; }
+    } catch (_) { img.style.removeProperty("--c17-roach-fit"); }
   }
   if(img.complete)centerVisibleArt();else img.addEventListener("load",centerVisibleArt,{once:true});
 }
