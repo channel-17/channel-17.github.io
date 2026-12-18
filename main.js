@@ -2489,10 +2489,10 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R1: one intentional aperture, reversible depth, viewport-only stars.
+    // Infinity Wall R3: reversible burrow, deep space, and a projected red world.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
-    let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, infinityFrame=0;
-    const depthLimit=5.4, blackDepth=1.45;
+    let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0;
+    const spaceLimit=5.4, blackDepth=1.45, redRevealDepth=3.2, redDiameter=4.2, planetGrowth=1.45;
     const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
     function rabbitAperture(){
       if(!rabbit.complete||!rabbit.naturalWidth)return null;
@@ -2521,6 +2521,126 @@ function c17OpenDrawingWall() {
       if(!infinity||infinityFrame)return;
       infinityFrame=requestAnimationFrame(()=>{infinityFrame=0;if(infinity)paintInfinity();});
     }
+    // The red world is a separate depth stage, not a visible button or another wall-scale bitmap.
+    function planetMaxDepth(w,h){
+      return spaceLimit+Math.max(0,Math.log(Math.max(redDiameter,Math.min(w,h)*1.6)/redDiameter)/planetGrowth);
+    }
+    function planetProjection(d,w,h){
+      const travel=Math.max(0,d-spaceLimit), cap=planetMaxDepth(w,h)-spaceLimit;
+      const approach=smooth(travel/Math.max(.01,cap));
+      const size=redDiameter*Math.exp(travel?travel*planetGrowth:(d-spaceLimit)*1.25);
+      return {x:w*(.73-.23*approach),y:h*(.69-.19*approach),size,opacity:smooth((d-redRevealDepth)/.72),travel};
+    }
+    function planetReady(){return !!planetSurface;}
+    function atRedWorld(cx,cy){
+      const p=planetProjection(spaceLimit,view.clientWidth,view.clientHeight);
+      const radius=clamp(Math.min(view.clientWidth,view.clientHeight)*.095,30,44);
+      return Math.hypot(cx-p.x,cy-p.y)<=radius;
+    }
+    // A surface map, projected onto a sphere by tracing the camera rays.
+    // All rendering stays in one small reusable canvas; no 3D library or idle loop.
+    function preparePlanet(){
+      if(lavaPlanet)return;
+      const map=new Image();lavaPlanet=map;map.decoding='async';
+      map.addEventListener('load',()=>{
+        if(lavaPlanet!==map||!infinity)return;
+        try{
+          const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
+          if(!context)throw new Error('Planet texture canvas unavailable');
+          // Mipmap levels avoid showing close-range lava detail from interstellar distance.
+          const levels=[64,256,1024].map(width=>{
+            canvas.width=width;canvas.height=width/2;
+            context.drawImage(map,0,0,width,width/2);
+            return {width,height:width/2,data:context.getImageData(0,0,width,width/2).data};
+          });
+          const surface=document.createElement('canvas'),renderer=surface.getContext('2d');
+          if(!renderer)throw new Error('Planet renderer unavailable');
+          planetSurface={surface,renderer,levels,pixels:null};
+        }catch(error){console.warn('Infinity planet texture unavailable',error);}
+        requestInfinityPaint();
+      });
+      map.addEventListener('error',()=>{if(lavaPlanet===map)requestInfinityPaint();});
+      map.src='Wall.Infinity.Lava.Texture.PNG';
+    }
+    function renderPlanet(diameter,viewport,travel){
+      const ps=planetSurface;
+      if(!ps)return null;
+      const n=Math.min(512,Math.max(40,Math.ceil(diameter*1.25/16)*16));
+      if(ps.lastDiameter===diameter&&ps.lastViewport===viewport&&ps.lastTravel===travel)return ps.surface;
+      if(!ps.pixels||ps.surface.width!==n){
+        ps.surface.width=n;ps.surface.height=n;ps.pixels=ps.renderer.createImageData(n,n);
+      }
+      const pixels=ps.pixels.data;
+      const span=diameter/Math.max(1,viewport);
+      const detail=smooth((span-.10)/.55);
+      const rotation=.32+.38*smooth(travel/3.7);
+      const distance=Math.sqrt(1+Math.pow(2.35/Math.max(.01,span),2));
+      const k=1/Math.sqrt(distance*distance-1),k2=k*k;
+      const map=ps.levels[span<.13?0:span<.23?1:2];
+      const data=map.data,mw=map.width,mh=map.height;
+      // Keep space-facing darkness, a soft lit limb, and hot fissures rather than painted highlights.
+      const radius=n*.463,invR=1/radius;
+      const sinR=Math.sin(rotation),cosR=Math.cos(rotation);
+      const step=invR,edge=1.05;
+      for(let j=0,i=0;j<n;j++){
+        const qy=(n/2-j-.5)*step;
+        for(let l=0;l<n;l++,i+=4){
+          const qx=(l+.5-n/2)*step,r2=qx*qx+qy*qy;
+          if(r2>edge*edge){pixels[i]=pixels[i+1]=pixels[i+2]=pixels[i+3]=0;continue;}
+          const r=Math.sqrt(r2);
+          if(r>1){
+            // Very faint atmospheric scattering just outside the silhouette.
+            pixels[i]=125;pixels[i+1]=29;pixels[i+2]=17;
+            pixels[i+3]=Math.round(18*Math.exp(-(r-1)*92));continue;
+          }
+          const z=Math.sqrt(Math.max(0,1-r2)),div=1+k2*r2;
+          const along=(distance-z)*k/div;
+          const nx=qx*along,ny=qy*along,nz=(distance*k2*r2+z)/div;
+          const ux=nx*cosR+nz*sinR,uz=nz*cosR-nx*sinR;
+          const u=(Math.atan2(ux,uz)/(2*Math.PI)+.5)*mw;
+          const v=(.5-Math.asin(clamp(ny,-1,1))/Math.PI)*mh;
+          const a=Math.floor(u),b=clamp(Math.floor(v),0,mh-1);
+          const a0=((a%mw)+mw)%mw,a1=(a0+1)%mw,b1=Math.min(b+1,mh-1);
+          const fx=u-a,fy=clamp(v-b,0,1);
+          const i00=(b*mw+a0)*4,i10=(b*mw+a1)*4,i01=(b1*mw+a0)*4,i11=(b1*mw+a1)*4;
+          const red=(data[i00]*(1-fx)+data[i10]*fx)*(1-fy)+(data[i01]*(1-fx)+data[i11]*fx)*fy;
+          const green=(data[i00+1]*(1-fx)+data[i10+1]*fx)*(1-fy)+(data[i01+1]*(1-fx)+data[i11+1]*fx)*fy;
+          const blue=(data[i00+2]*(1-fx)+data[i10+2]*fx)*(1-fy)+(data[i01+2]*(1-fx)+data[i11+2]*fx)*fy;
+          const light=Math.max(0,nx*-.66+ny*.37+nz*.65);
+          const illumination=.19+.81*Math.pow(light,.76);
+          const fissure=Math.max(0,red-45)*.24*detail;
+          const facing=clamp((nz-distance*k2*r2/div)*Math.sqrt(div),0,1);
+          const rim=Math.pow(1-facing,4)*(.22+.78*light);
+          pixels[i]=(56+(Math.min(236,red*2.55)-56)*detail)*illumination+fissure+rim*39;
+          pixels[i+1]=(10+(green*1.85-10)*detail)*illumination+fissure*.12+rim*10;
+          pixels[i+2]=(12+(blue*1.5-12)*detail)*illumination+rim*6;
+          pixels[i+3]=Math.round(255*clamp((1-r)*radius+.5,0,1));
+        }
+      }
+      ps.renderer.putImageData(ps.pixels,0,0);
+      ps.lastDiameter=diameter;ps.lastViewport=viewport;ps.lastTravel=travel;
+      return ps.surface;
+    }
+    function drawRedWorld(ctx,d,w,h){
+      if(d<=redRevealDepth)return;
+      const p=planetProjection(d,w,h);
+      const mixture=planetReady()?smooth((p.size-5)/15):0;
+      // Only a subdued red speck can be resolved at interstellar distance.
+      if(mixture<1){
+        ctx.globalAlpha=p.opacity*(1-mixture)*.86;
+        ctx.fillStyle='#d24b39';ctx.beginPath();
+        ctx.arc(p.x,p.y,Math.min(p.size*.45,5),0,Math.PI*2);ctx.fill();
+      }
+      if(mixture>0){
+        const sphere=renderPlanet(p.size,Math.min(w,h),p.travel);
+        if(sphere){
+          const size=p.size/.926;
+          ctx.globalAlpha=p.opacity*mixture;
+          ctx.drawImage(sphere,p.x-size/2,p.y-size/2,size,size);
+        }
+      }
+      ctx.globalAlpha=1;
+    }
     function paintInfinity(){
       const d=infinity.depth,w=view.clientWidth,h=view.clientHeight;
       // Maintain the ordinary camera values; the extra transform is visual only.
@@ -2532,8 +2652,9 @@ function c17OpenDrawingWall() {
       const blackout=smooth((d-.45)/(blackDepth-.45)),space=Math.max(0,d-blackDepth),reveal=smooth(space/.72);
       infinityLayer.style.opacity=String(blackout);
       cosmos.style.opacity=String(cosmos.complete&&cosmos.naturalWidth?reveal*.88:0);
-      cosmos.style.transform=`scale(${1+space*.085})`;
+      cosmos.style.transform=`scale(${1+Math.min(space,spaceLimit-blackDepth)*.085+Math.max(0,d-spaceLimit)*.045})`;
       starCanvas.style.opacity=String(reveal);
+      if(d>redRevealDepth-.2)preparePlanet();
       if(!starContext||!reveal||!w||!h)return;
       const pixelRatio=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(1500000/(w*h)));
       const cw=Math.max(1,Math.round(w*pixelRatio)),ch=Math.max(1,Math.round(h*pixelRatio));
@@ -2549,6 +2670,7 @@ function c17OpenDrawingWall() {
         ctx.beginPath();ctx.arc(sx,sy,star.size*(.45+phase*.8),0,Math.PI*2);ctx.fill();
       }
       ctx.globalAlpha=1;
+      drawRedWorld(ctx,d,w,h);
     }
     function enterInfinity(extra){
       const a=rabbitAperture();if(!a)return;
@@ -2564,17 +2686,21 @@ function c17OpenDrawingWall() {
       if(infinityFrame){cancelAnimationFrame(infinityFrame);infinityFrame=0;}
       infinity=null;infinityLayer.hidden=true;infinityLayer.style.opacity='0';
       cosmos.removeAttribute('src');cosmos.style.opacity='0';starCanvas.width=1;starCanvas.height=1;
+      if(lavaPlanet){lavaPlanet.removeAttribute('src');lavaPlanet=null;}
+      if(planetSurface){planetSurface.surface.width=1;planetSurface.surface.height=1;planetSurface=null;}
       wall.classList.remove('c17-infinity-active');world.style.display='';paint();
       if(restart&&!wall.hidden)startFly();
     }
-    function shiftInfinity(logRatio){
+    function shiftInfinity(logRatio,cx=view.clientWidth/2,cy=view.clientHeight/2){
       if(!infinity)return;
-      const next=infinity.depth+logRatio;
+      let next=infinity.depth+logRatio;
       if(next<=0){leaveInfinity();beginGesture();return;}
-      infinity.depth=clamp(next,0,depthLimit);requestInfinityPaint();
+      // Ordinary zoom reaches the red speck; only a pinch aimed at it passes that limit.
+      if(infinity.depth<=spaceLimit&&next>spaceLimit&&(!planetReady()||!atRedWorld(cx,cy)))next=spaceLimit;
+      infinity.depth=clamp(next,0,planetMaxDepth(view.clientWidth,view.clientHeight));requestInfinityPaint();
     }
     function zoom(next,cx=view.clientWidth/2,cy=view.clientHeight/2) {
-      if(infinity){shiftInfinity(Math.log(next/scale));return;}
+      if(infinity){shiftInfinity(Math.log(next/scale),cx,cy);return;}
       const requested=next,limit=maxScale();
       next=clamp(next,minScale(),limit);const ratio=next/scale;
       x=cx-(cx-x)*ratio;y=cy-(cy-y)*ratio;scale=next;paint();
@@ -2687,7 +2813,7 @@ function c17OpenDrawingWall() {
       if(p.length>=2) {
         const cx=drawMode?gesture.cx:(p[0].x+p[1].x)/2,cy=drawMode?gesture.cy:(p[0].y+p[1].y)/2;
         const distance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),delta=Math.log(Math.max(1,distance)/Math.max(1,gesture.lastD));gesture.lastD=distance;
-        if(infinity){shiftInfinity(delta);return;}
+        if(infinity){shiftInfinity(delta,cx,cy);return;}
         const requested=gesture.scale*distance/Math.max(1,gesture.d),limit=maxScale();
         scale=clamp(requested,minScale(),limit);
         x=cx-gesture.wx*scale;y=cy-gesture.wy*scale;
