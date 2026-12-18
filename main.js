@@ -2489,10 +2489,10 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R3: reversible burrow, deep space, and a projected red world.
+    // Infinity Wall R4: reversible burrow and a freely explorable galaxy.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
     let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0;
-    const spaceLimit=5.4, blackDepth=1.45, redRevealDepth=3.2, redDiameter=4.2, planetGrowth=1.45;
+    const blackDepth=1.45;
     const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
     function rabbitAperture(){
       if(!rabbit.complete||!rabbit.naturalWidth)return null;
@@ -2521,21 +2521,72 @@ function c17OpenDrawingWall() {
       if(!infinity||infinityFrame)return;
       infinityFrame=requestAnimationFrame(()=>{infinityFrame=0;if(infinity)paintInfinity();});
     }
-    // The red world is a separate depth stage, not a visible button or another wall-scale bitmap.
-    function planetMaxDepth(w,h){
-      return spaceLimit+Math.max(0,Math.log(Math.max(redDiameter,Math.min(w,h)*1.6)/redDiameter)/planetGrowth);
+    // Shared wall-style camera: independent position and magnification, no destination tracking.
+    // Coordinates are measured from the galaxy entrance at zoom 1, in viewport-sized units.
+    const galaxySites={lava:{x:.69,y:.43,diameter:.85}};
+    function galaxyScale(d=infinity.depth){return Math.exp(Math.max(0,d-blackDepth));}
+    function galaxyMaxDepth(w,h){return blackDepth+Math.log(Math.max(1,Math.min(w,h)*1.6/galaxySites.lava.diameter));}
+    function galaxyProjection(site,d,w,h){
+      const z=galaxyScale(d);
+      return {x:w/2+(site.x*w-infinity.gx)*z,y:h/2+(site.y*h-infinity.gy)*z,size:site.diameter*z};
     }
     function planetProjection(d,w,h){
-      const travel=Math.max(0,d-spaceLimit), cap=planetMaxDepth(w,h)-spaceLimit;
-      const approach=smooth(travel/Math.max(.01,cap));
-      const size=redDiameter*Math.exp(travel?travel*planetGrowth:(d-spaceLimit)*1.25);
-      return {x:w*(.73-.23*approach),y:h*(.69-.19*approach),size,opacity:smooth((d-redRevealDepth)/.72),travel};
+      const p=galaxyProjection(galaxySites.lava,d,w,h);
+      return {...p,opacity:smooth((p.size-.9)/1.7),travel:Math.max(0,Math.log(p.size/4.2)/1.45)};
     }
     function planetReady(){return !!planetSurface;}
-    function atRedWorld(cx,cy){
-      const p=planetProjection(spaceLimit,view.clientWidth,view.clientHeight);
-      const radius=clamp(Math.min(view.clientWidth,view.clientHeight)*.095,30,44);
-      return Math.hypot(cx-p.x,cy-p.y)<=radius;
+    function panInfinity(dx,dy){
+      if(!infinity||infinity.depth<blackDepth)return;
+      const z=galaxyScale();
+      infinity.gx=clamp(infinity.gx-dx/z,-1e7,1e7);
+      infinity.gy=clamp(infinity.gy-dy/z,-1e7,1e7);
+      requestInfinityPaint();
+    }
+    // Distant original cosmos map is mirrored at the boundaries, with gentle parallax.
+    // The closer stars and discovery positions use one consistent, fixed spatial camera.
+    function drawCosmos(ctx,d,w,h){
+      if(!cosmos.complete||!cosmos.naturalWidth)return;
+      const space=Math.max(0,d-blackDepth),tile=Math.max(w,h)*(1+Math.min(space,3.95)*.085+Math.max(0,space-3.95)*.045);
+      const ox=w/2-tile/2-infinity.gx*tile/Math.max(w,h)*.42;
+      const oy=h/2-tile/2-infinity.gy*tile/Math.max(w,h)*.42;
+      const left=Math.floor(-ox/tile),top=Math.floor(-oy/tile);
+      const right=Math.ceil((w-ox)/tile),bottom=Math.ceil((h-oy)/tile);
+      ctx.globalAlpha=.88;
+      for(let iy=top;iy<bottom;iy++)for(let ix=left;ix<right;ix++){
+        const flipX=ix%2!==0,flipY=iy%2!==0;
+        ctx.save();ctx.translate(ox+ix*tile+(flipX?tile:0),oy+iy*tile+(flipY?tile:0));
+        ctx.scale(flipX?-1:1,flipY?-1:1);
+        ctx.drawImage(cosmos,0,0,tile+.25,tile+.25);ctx.restore();
+      }
+      ctx.globalAlpha=1;
+    }
+    function drawGalaxyStars(ctx,d,w,h,weight){
+      if(weight<=0)return;
+      const z=galaxyScale(d),level=Math.log2(z),tier=Math.floor(level),blend=smooth(level-tier);
+      const minDim=Math.min(w,h),base=minDim*.52;
+      // Successive fixed grids of very small stars resolve and fade as the camera approaches.
+      // No per-frame random placement, new assets, or ever-growing star arrays.
+      const layers=[[tier,1-blend],[tier+1,blend]];
+      for(const [layer,alpha] of layers){
+        if(alpha<.001)continue;
+        const cell=base/Math.pow(2,layer);
+        const x0=Math.floor((infinity.gx-w/(2*z))/cell),x1=Math.floor((infinity.gx+w/(2*z))/cell);
+        const y0=Math.floor((infinity.gy-h/(2*z))/cell),y1=Math.floor((infinity.gy+h/(2*z))/cell);
+        for(let iy=y0;iy<=y1;iy++)for(let ix=x0;ix<=x1;ix++){
+          let hash=(Math.imul(ix,73856093)^Math.imul(iy,19349663)^Math.imul(layer+1,83492791)^17017)>>>0;
+          const rnd=()=>{hash=(Math.imul(hash,1664525)+1013904223)>>>0;return hash/4294967296;};
+          for(let n=0;n<23;n++){
+            const wx=(ix+rnd())*cell,wy=(iy+rnd())*cell;
+            const size=.35+rnd()*1.1,tint=rnd(),light=.25+rnd()*.6;
+            const sx=w/2+(wx-infinity.gx)*z,sy=h/2+(wy-infinity.gy)*z;
+            if(sx<0||sx>w||sy<0||sy>h)continue;
+            ctx.globalAlpha=weight*alpha*light*.76;
+            ctx.fillStyle=tint<.14?'#bfcee8':tint>.9?'#ead9bd':'#f5f5f5';
+            ctx.beginPath();ctx.arc(sx,sy,size*(.45+.37*clamp(z*cell/base,0,2)),0,Math.PI*2);ctx.fill();
+          }
+        }
+      }
+      ctx.globalAlpha=1;
     }
     // A surface map, projected onto a sphere by tracing the camera rays.
     // All rendering stays in one small reusable canvas; no 3D library or idle loop.
@@ -2622,8 +2673,11 @@ function c17OpenDrawingWall() {
       return ps.surface;
     }
     function drawRedWorld(ctx,d,w,h){
-      if(d<=redRevealDepth)return;
+      if(d<=blackDepth)return;
       const p=planetProjection(d,w,h);
+      const r=p.size*.55+2;
+      // No draw, no texture work, and no tracking when the object is beyond this viewport.
+      if(p.opacity<=0||p.x+r<0||p.x-r>w||p.y+r<0||p.y-r>h)return;
       const mixture=planetReady()?smooth((p.size-5)/15):0;
       // Only a subdued red speck can be resolved at interstellar distance.
       if(mixture<1){
@@ -2651,32 +2705,37 @@ function c17OpenDrawingWall() {
       world.style.display=d>=blackDepth?'none':'';
       const blackout=smooth((d-.45)/(blackDepth-.45)),space=Math.max(0,d-blackDepth),reveal=smooth(space/.72);
       infinityLayer.style.opacity=String(blackout);
-      cosmos.style.opacity=String(cosmos.complete&&cosmos.naturalWidth?reveal*.88:0);
-      cosmos.style.transform=`scale(${1+Math.min(space,spaceLimit-blackDepth)*.085+Math.max(0,d-spaceLimit)*.045})`;
+      // The original star map is still the distant background; paint its mirrored tiles
+      // into the same bounded canvas so camera movement can never expose its edges.
+      cosmos.style.opacity='0';
       starCanvas.style.opacity=String(reveal);
-      if(d>redRevealDepth-.2)preparePlanet();
+      if(d>blackDepth+.2)preparePlanet();
       if(!starContext||!reveal||!w||!h)return;
       const pixelRatio=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(1500000/(w*h)));
       const cw=Math.max(1,Math.round(w*pixelRatio)),ch=Math.max(1,Math.round(h*pixelRatio));
       if(starCanvas.width!==cw||starCanvas.height!==ch){starCanvas.width=cw;starCanvas.height=ch;}
       const ctx=starContext,reach=Math.hypot(w,h)*.65;
       ctx.setTransform(cw/w,0,0,ch/h,0,0);ctx.clearRect(0,0,w,h);
-      for(const star of stars){
+      drawCosmos(ctx,d,w,h);
+      // Retain the original radial star reveal at the mouth of the burrow.
+      const freeStars=smooth((space-.30)/.78),z=galaxyScale(d);
+      if(freeStars<1)for(const star of stars){
         const phase=(star.phase+space*star.speed)%1,r=reach*.018*Math.pow(56,phase);
-        const sx=w/2+Math.cos(star.angle)*r,sy=h/2+Math.sin(star.angle)*r;
+        const sx=w/2+Math.cos(star.angle)*r-infinity.gx*z,sy=h/2+Math.sin(star.angle)*r-infinity.gy*z;
         if(sx<0||sx>w||sy<0||sy>h)continue;
         const fade=smooth(phase/.13)*smooth((1-phase)/.12);
-        ctx.globalAlpha=star.light*fade;ctx.fillStyle=star.tint<.14?'#bfcee8':star.tint>.9?'#ead9bd':'#f5f5f5';
+        ctx.globalAlpha=(1-freeStars)*star.light*fade;ctx.fillStyle=star.tint<.14?'#bfcee8':star.tint>.9?'#ead9bd':'#f5f5f5';
         ctx.beginPath();ctx.arc(sx,sy,star.size*(.45+phase*.8),0,Math.PI*2);ctx.fill();
       }
       ctx.globalAlpha=1;
+      drawGalaxyStars(ctx,d,w,h,freeStars);
       drawRedWorld(ctx,d,w,h);
     }
     function enterInfinity(extra){
       const a=rabbitAperture();if(!a)return;
       if(frame){cancelAnimationFrame(frame);frame=0;}
       paint();makeInfinityLayer();stopFly();
-      infinity={a,depth:clamp(extra,0,.18)};
+      infinity={a,depth:clamp(extra,0,.18),gx:0,gy:0};
       infinityLayer.hidden=false;wall.classList.add('c17-infinity-active');
       if(!cosmos.hasAttribute('src'))cosmos.src='Wall.Infinity.Cosmos.PNG';
       requestInfinityPaint();
@@ -2691,13 +2750,20 @@ function c17OpenDrawingWall() {
       wall.classList.remove('c17-infinity-active');world.style.display='';paint();
       if(restart&&!wall.hidden)startFly();
     }
-    function shiftInfinity(logRatio,cx=view.clientWidth/2,cy=view.clientHeight/2){
-      if(!infinity)return;
-      let next=infinity.depth+logRatio;
+    function shiftInfinity(logRatio,cx=view.clientWidth/2,cy=view.clientHeight/2,previousX=cx,previousY=cy){
+      if(!infinity||!Number.isFinite(logRatio))return;
+      const old=infinity.depth,w=view.clientWidth,h=view.clientHeight;
+      const next=clamp(old+logRatio,0,galaxyMaxDepth(w,h));
       if(next<=0){leaveInfinity();beginGesture();return;}
-      // Ordinary zoom reaches the red speck; only a pinch aimed at it passes that limit.
-      if(infinity.depth<=spaceLimit&&next>spaceLimit&&(!planetReady()||!atRedWorld(cx,cy)))next=spaceLimit;
-      infinity.depth=clamp(next,0,planetMaxDepth(view.clientWidth,view.clientHeight));requestInfinityPaint();
+      if(old>=blackDepth||next>=blackDepth){
+        const oldZ=galaxyScale(old),newZ=galaxyScale(next);
+        // Exact same anchor math as the drawing wall: the point between the fingers
+        // remains under the fingers, including when their midpoint moves.
+        infinity.gx=clamp(infinity.gx+(previousX-w/2)/oldZ-(cx-w/2)/newZ,-1e7,1e7);
+        infinity.gy=clamp(infinity.gy+(previousY-h/2)/oldZ-(cy-h/2)/newZ,-1e7,1e7);
+      }
+      if(next<blackDepth){infinity.gx=0;infinity.gy=0;}
+      infinity.depth=next;requestInfinityPaint();
     }
     function zoom(next,cx=view.clientWidth/2,cy=view.clientHeight/2) {
       if(infinity){shiftInfinity(Math.log(next/scale),cx,cy);return;}
@@ -2789,8 +2855,8 @@ function c17OpenDrawingWall() {
     }
     function beginGesture() {
       const p=[...pointers.values()];
-      if(p.length===1)gesture={x,y,px:p[0].x,py:p[0].y};
-      else if(p.length>=2){const cx=(p[0].x+p[1].x)/2,cy=(p[0].y+p[1].y)/2;gesture={scale,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),lastD:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),wx:(cx-x)/scale,wy:(cy-y)/scale,cx,cy};}
+      if(p.length===1)gesture={x,y,px:p[0].x,py:p[0].y,lastX:p[0].x,lastY:p[0].y};
+      else if(p.length>=2){const cx=(p[0].x+p[1].x)/2,cy=(p[0].y+p[1].y)/2;gesture={scale,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),lastD:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),wx:(cx-x)/scale,wy:(cy-y)/scale,cx,cy,lastX:cx,lastY:cy};}
       else gesture=null;
     }
     view.addEventListener('pointerdown',e=>{
@@ -2813,13 +2879,16 @@ function c17OpenDrawingWall() {
       if(p.length>=2) {
         const cx=drawMode?gesture.cx:(p[0].x+p[1].x)/2,cy=drawMode?gesture.cy:(p[0].y+p[1].y)/2;
         const distance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),delta=Math.log(Math.max(1,distance)/Math.max(1,gesture.lastD));gesture.lastD=distance;
-        if(infinity){shiftInfinity(delta,cx,cy);return;}
+        const previousX=gesture.lastX,previousY=gesture.lastY;gesture.lastX=cx;gesture.lastY=cy;
+        if(infinity){shiftInfinity(delta,cx,cy,previousX,previousY);return;}
         const requested=gesture.scale*distance/Math.max(1,gesture.d),limit=maxScale();
         scale=clamp(requested,minScale(),limit);
         x=cx-gesture.wx*scale;y=cy-gesture.wy*scale;
         if(requested>limit*1.045&&delta>0&&atRabbit(cx,cy)){enterInfinity(Math.log(requested/limit));return;}
         requestPaint();
-      } else if(infinity){return;
+      } else if(infinity){
+        panInfinity(p[0].x-gesture.lastX,p[0].y-gesture.lastY);
+        gesture.lastX=p[0].x;gesture.lastY=p[0].y;return;
       } else if(drawMode) {
         if(!active||active.id!==e.pointerId||suppressTouch)return;
         const events=e.getCoalescedEvents?e.getCoalescedEvents():[e];
@@ -2837,7 +2906,7 @@ function c17OpenDrawingWall() {
       pointers.delete(e.pointerId);if(!pointers.size)suppressTouch=false;beginGesture();
     }
     for(const name of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(name,pointerEnd);
-    view.addEventListener('wheel',e=>{e.preventDefault();if(active||saving)return;const p=point(e);if(e.ctrlKey||e.metaKey){zoom(scale*Math.exp(-e.deltaY*.006),drawMode?view.clientWidth/2:p.x,drawMode?view.clientHeight/2:p.y);}else if(!drawMode&&!infinity){x-=e.deltaX;y-=e.deltaY;paint();}},{passive:false});
+    view.addEventListener('wheel',e=>{e.preventDefault();if(active||saving)return;const p=point(e);if(e.ctrlKey||e.metaKey){zoom(scale*Math.exp(-e.deltaY*.006),drawMode?view.clientWidth/2:p.x,drawMode?view.clientHeight/2:p.y);}else if(infinity){panInfinity(-e.deltaX,-e.deltaY);}else if(!drawMode){x-=e.deltaX;y-=e.deltaY;paint();}},{passive:false});
     wall.addEventListener('click',e=>{
       const colorButton=e.target.closest('[data-wall-color]');if(colorButton){finishStroke();chooseColor(colorButton.dataset.wallColor);return;}
       const b=e.target.closest('[data-wall-action]');if(!b||saving)return;const a=b.dataset.wallAction;
@@ -2854,7 +2923,7 @@ function c17OpenDrawingWall() {
       if(e.key==='Escape'){e.preventDefault();if(drawMode){cancelSession();setDrawing(false);}else close();}
       else if(e.key==='+'||e.key==='='){e.preventDefault();finishStroke();zoom(scale*1.2);}
       else if(e.key==='-'){e.preventDefault();finishStroke();zoom(scale/1.2);}
-      else if(e.key.startsWith('Arrow')&&!drawMode&&!infinity){e.preventDefault();x+=e.key==='ArrowLeft'?70:e.key==='ArrowRight'?-70:0;y+=e.key==='ArrowUp'?70:e.key==='ArrowDown'?-70:0;paint();}
+      else if(e.key.startsWith('Arrow')&&!drawMode){e.preventDefault();const dx=e.key==='ArrowLeft'?70:e.key==='ArrowRight'?-70:0,dy=e.key==='ArrowUp'?70:e.key==='ArrowDown'?-70:0;if(infinity)panInfinity(dx,dy);else{x+=dx;y+=dy;paint();}}
       else if(e.key==='Tab'){
         const items=[...wall.querySelectorAll('button,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length);
         const first=items[0],last=items.at(-1);
