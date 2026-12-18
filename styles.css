@@ -15067,3 +15067,20 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 .c17-pass-submit:disabled,.c17-pass-close:disabled{opacity:.48;cursor:default;}
 .c17-pass-status{position:absolute;top:100%;left:0;right:0;padding-top:5px;color:#aaa;font:12px/1.3 system-ui,sans-serif;text-align:center;}
 @media(prefers-reduced-motion:reduce){.c17-pass-ink.c17-smoke .c17-pass-letter{animation:none;opacity:0}.c17-pass-form,#home .nodes{transition:none}}
+
+
+/* Infinity Wall R1: approved rabbit drawing and viewport-only entrance. */
+.c17-drawing-rabbit {left:10650px;top:3430px;width:820px;height:410px;transform:none;}
+#c17DrawingWall .c17-infinity-layer {position:absolute;inset:0;overflow:hidden;background:#000;pointer-events:none;z-index:2;opacity:0;contain:strict;}
+#c17DrawingWall .c17-infinity-layer img,
+#c17DrawingWall .c17-infinity-layer canvas {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+#c17DrawingWall .c17-infinity-layer img {object-fit:cover;opacity:0;}
+#c17DrawingWall .c17-infinity-layer canvas {opacity:0;}
+#c17DrawingWall.c17-infinity-active .c17-marker-tools,
+#c17DrawingWall.c17-infinity-active .c17-fly-score,
+#c17DrawingWall.c17-infinity-active .c17-wall-status,
+#c17DrawingWall.c17-infinity-active .c17-missing-message {visibility:hidden;pointer-events:none;}
+#c17DrawingWall.c17-infinity-active .c17-wall-controls,
+#c17DrawingWall.c17-infinity-active .c17-wall-close {opacity:.35;}
+#c17DrawingWall.c17-infinity-active .c17-wall-controls:focus-within,
+#c17DrawingWall.c17-infinity-active .c17-wall-close:focus-visible {opacity:1;}
