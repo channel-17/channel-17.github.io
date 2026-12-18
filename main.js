@@ -2489,7 +2489,7 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R4: reversible burrow and a freely explorable galaxy.
+    // Infinity Wall R5: freely explorable galaxy, warm distant discovery.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
     let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0;
     const blackDepth=1.45;
@@ -2523,7 +2523,7 @@ function c17OpenDrawingWall() {
     }
     // Shared wall-style camera: independent position and magnification, no destination tracking.
     // Coordinates are measured from the galaxy entrance at zoom 1, in viewport-sized units.
-    const galaxySites={lava:{x:.69,y:.43,diameter:.85}};
+    const galaxySites={lava:{x:.69,y:.43,diameter:1.55}};
     function galaxyScale(d=infinity.depth){return Math.exp(Math.max(0,d-blackDepth));}
     function galaxyMaxDepth(w,h){return blackDepth+Math.log(Math.max(1,Math.min(w,h)*1.6/galaxySites.lava.diameter));}
     function galaxyProjection(site,d,w,h){
@@ -2532,7 +2532,7 @@ function c17OpenDrawingWall() {
     }
     function planetProjection(d,w,h){
       const p=galaxyProjection(galaxySites.lava,d,w,h);
-      return {...p,opacity:smooth((p.size-.9)/1.7),travel:Math.max(0,Math.log(p.size/4.2)/1.45)};
+      return {...p,opacity:smooth((p.size-.95)/1.35),travel:Math.max(0,Math.log(p.size/4.2)/1.45)};
     }
     function planetReady(){return !!planetSurface;}
     function panInfinity(dx,dy){
@@ -2675,15 +2675,25 @@ function c17OpenDrawingWall() {
     function drawRedWorld(ctx,d,w,h){
       if(d<=blackDepth)return;
       const p=planetProjection(d,w,h);
-      const r=p.size*.55+2;
+      const r=Math.max(p.size*.55+2,14);
       // No draw, no texture work, and no tracking when the object is beyond this viewport.
       if(p.opacity<=0||p.x+r<0||p.x-r>w||p.y+r<0||p.y-r>h)return;
       const mixture=planetReady()?smooth((p.size-5)/15):0;
-      // Only a subdued red speck can be resolved at interstellar distance.
+      // Warm distant ember, becoming deep red through proximity alone.
+      // No movement, flashing, marker, or assistance in finding its location.
       if(mixture<1){
-        ctx.globalAlpha=p.opacity*(1-mixture)*.86;
-        ctx.fillStyle='#d24b39';ctx.beginPath();
-        ctx.arc(p.x,p.y,Math.min(p.size*.45,5),0,Math.PI*2);ctx.fill();
+        const heat=smooth((p.size-3)/12);
+        const red=Math.round(246-64*heat),green=Math.round(189-143*heat),blue=Math.round(105-70*heat);
+        const rgb=`${red},${green},${blue}`,core=Math.min(p.size*.45,5);
+        const halo=core*2.35+1;
+        ctx.globalAlpha=p.opacity*(1-mixture)*.90;
+        const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,halo);
+        glow.addColorStop(0,`rgba(${rgb},.23)`);
+        glow.addColorStop(.42,`rgba(${rgb},.095)`);
+        glow.addColorStop(1,`rgba(${rgb},0)`);
+        ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p.x,p.y,halo,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=`rgb(${rgb})`;ctx.beginPath();
+        ctx.arc(p.x,p.y,core,0,Math.PI*2);ctx.fill();
       }
       if(mixture>0){
         const sphere=renderPlanet(p.size,Math.min(w,h),p.travel);
