@@ -2380,7 +2380,7 @@ function c17OpenDrawingWall() {
     wall.setAttribute('role', 'dialog'); wall.setAttribute('aria-modal', 'true');
     wall.setAttribute('aria-label', 'The marker wall');
     const marker = (color) => `<span class="c17-marker-art"><img src="Wall.Main.Maker.PNG" alt="" draggable="false">${color === 'black' ? '' : `<span class="c17-marker-cap c17-marker-cap-${color}"><img src="Wall.Main.Maker.PNG" alt="" draggable="false"></span>`}</span>`;
-    wall.innerHTML = `<div class="c17-drawing-viewport" tabindex="0" aria-label="Marker wall. Drag to explore; pinch or use plus and minus to zoom."><div class="c17-drawing-world"><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="c17InkExtraction" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.333 -1.333 -1.333 0 1.9"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs></svg><div class="c17-wall-panel" style="left:880px;top:750px;width:1120px;height:2100px"></div><div class="c17-wall-panel" style="left:2180px;top:760px;width:3400px;height:2800px"></div><div class="c17-wall-panel" style="left:5730px;top:780px;width:2550px;height:980px"></div><div class="c17-wall-panel" style="left:5720px;top:1870px;width:2570px;height:1770px"></div><div class="c17-wall-panel" style="left:8430px;top:760px;width:3470px;height:1850px"></div><div class="c17-wall-panel" style="left:12340px;top:750px;width:3000px;height:1850px"></div><div class="c17-wall-panel" style="left:1400px;top:3830px;width:3260px;height:1500px"></div><div class="c17-wall-panel" style="left:870px;top:5400px;width:2320px;height:1640px"></div><div class="c17-wall-panel" style="left:3370px;top:5480px;width:1390px;height:1280px"></div><div class="c17-wall-panel" style="left:4900px;top:3800px;width:5240px;height:2900px"></div><div class="c17-wall-panel" style="left:8440px;top:2910px;width:1750px;height:870px"></div><div class="c17-wall-panel" style="left:10300px;top:2910px;width:3250px;height:2200px"></div><div class="c17-wall-panel" style="left:13700px;top:2900px;width:1640px;height:1200px"></div><div class="c17-wall-panel" style="left:13650px;top:4200px;width:1700px;height:900px"></div><div class="c17-wall-panel" style="left:10310px;top:5310px;width:1700px;height:1470px"></div><div class="c17-wall-panel" style="left:12130px;top:5560px;width:3210px;height:2820px"></div><div class="c17-wall-panel" style="left:900px;top:7260px;width:740px;height:2800px"></div><div class="c17-wall-panel" style="left:1780px;top:7260px;width:1460px;height:2800px"></div><div class="c17-wall-panel" style="left:3370px;top:6920px;width:4510px;height:1600px"></div><div class="c17-wall-panel" style="left:8050px;top:6930px;width:820px;height:1570px"></div><div class="c17-wall-panel" style="left:8990px;top:6930px;width:3160px;height:3160px"></div><div class="c17-wall-panel" style="left:3450px;top:8710px;width:2160px;height:1390px"></div><div class="c17-wall-panel" style="left:5850px;top:8590px;width:2920px;height:1490px"></div><div class="c17-wall-panel" style="left:12340px;top:8570px;width:2100px;height:1500px"></div><div class="c17-wall-panel" style="left:14570px;top:8840px;width:780px;height:1230px"></div><div class="c17-wall-vent" style="left:980px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-vent" style="left:3710px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-vent" style="left:6510px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-vent" style="left:10280px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-vent" style="left:12840px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-pipe"></div><img class="c17-drawing-art c17-drawing-center" src="Wall.Main.Chicken.PNG" alt="Don't choke your chicken" draggable="false"><img class="c17-drawing-art c17-drawing-coke" src="Wall.Main.Coke.PNG" alt="Boss bottle looming over a nervous paper worker" draggable="false"><img class="c17-drawing-art c17-drawing-dcsp" src="Wall.Main.DCSP.PNG" alt="Miserable square peg beside a round hole" draggable="false"><img class="c17-drawing-art c17-drawing-snowball" src="Wall.Main.Snowball.PNG" alt="Scared melting snowball with helmet, paper shield and extinguisher" draggable="false"><img class="c17-drawing-art c17-drawing-human" src="Wall.Main.Human.png" alt="HUMAN in Vesh" draggable="false"><img class="c17-drawing-art c17-drawing-tp" src="Wall.Main.TP.PNG" alt="Three miserable toilet rolls" draggable="false"><img class="c17-drawing-art c17-drawing-poop" src="Wall.Main.Shit.PNG" alt="Blue marker pile with three flies" draggable="false"><p class="c17-wall-note">stop throwing butts in the urinal…<br>They harder to re-light</p><svg class="c17-visitor-ink" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg></div></div><div class="c17-wall-controls"><button type="button" data-wall-action="home" aria-label="Return to the chicken">⌂</button><button type="button" data-wall-action="out" aria-label="Zoom out">−</button><button type="button" data-wall-action="in" aria-label="Zoom in">+</button></div><button class="c17-wall-close" type="button" data-wall-action="close" aria-label="Return to the webpage">×</button><div class="c17-ink-actions" hidden><button type="button" data-wall-action="undo">Undo</button><button type="button" data-wall-action="cancel">Cancel</button><button type="button" data-wall-action="save">Save mark</button></div><div class="c17-marker-tools"><div class="c17-marker-palette" hidden role="group" aria-label="Choose marker ink"><button class="c17-ink-choice c17-ink-red" type="button" data-wall-color="red" aria-label="Red marker" aria-pressed="false">${marker('red')}</button><button class="c17-ink-choice c17-ink-blue" type="button" data-wall-color="blue" aria-label="Blue marker" aria-pressed="false">${marker('blue')}</button></div><button class="c17-marker-toggle" type="button" data-wall-action="marker" aria-label="Open markers and draw here" aria-expanded="false" aria-pressed="false">${marker('black')}</button></div><p class="c17-wall-status" role="status" aria-live="polite"></p>`;
+    wall.innerHTML = `<div class="c17-drawing-viewport" tabindex="0" aria-label="Marker wall. Drag to explore; pinch or use plus and minus to zoom."><div class="c17-drawing-world"><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="c17InkExtraction" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.333 -1.333 -1.333 0 1.9"/><feComposite in2="SourceAlpha" operator="in"/></filter></defs></svg><div class="c17-wall-panel" style="left:880px;top:750px;width:1120px;height:2100px"></div><div class="c17-wall-panel" style="left:2180px;top:760px;width:3400px;height:2800px"></div><div class="c17-wall-panel" style="left:5730px;top:780px;width:2550px;height:980px"></div><div class="c17-wall-panel" style="left:5720px;top:1870px;width:2570px;height:1770px"></div><div class="c17-wall-panel" style="left:8430px;top:760px;width:3470px;height:1850px"></div><div class="c17-wall-panel" style="left:12340px;top:750px;width:3000px;height:1850px"></div><div class="c17-wall-panel" style="left:1400px;top:3830px;width:3260px;height:1500px"></div><div class="c17-wall-panel" style="left:870px;top:5400px;width:2320px;height:1640px"></div><div class="c17-wall-panel" style="left:3370px;top:5480px;width:1390px;height:1280px"></div><div class="c17-wall-panel" style="left:4900px;top:3800px;width:5240px;height:2900px"></div><div class="c17-wall-panel" style="left:8440px;top:2910px;width:1750px;height:870px"></div><div class="c17-wall-panel" style="left:10300px;top:2910px;width:3250px;height:2200px"></div><div class="c17-wall-panel" style="left:13700px;top:2900px;width:1640px;height:1200px"></div><div class="c17-wall-panel" style="left:13650px;top:4200px;width:1700px;height:900px"></div><div class="c17-wall-panel" style="left:10310px;top:5310px;width:1700px;height:1470px"></div><div class="c17-wall-panel" style="left:12130px;top:5560px;width:3210px;height:2820px"></div><div class="c17-wall-panel" style="left:900px;top:7260px;width:740px;height:2800px"></div><div class="c17-wall-panel" style="left:1780px;top:7260px;width:1460px;height:2800px"></div><div class="c17-wall-panel" style="left:3370px;top:6920px;width:4510px;height:1600px"></div><div class="c17-wall-panel" style="left:8050px;top:6930px;width:820px;height:1570px"></div><div class="c17-wall-panel" style="left:8990px;top:6930px;width:3160px;height:3160px"></div><div class="c17-wall-panel" style="left:3450px;top:8710px;width:2160px;height:1390px"></div><div class="c17-wall-panel" style="left:5850px;top:8590px;width:2920px;height:1490px"></div><div class="c17-wall-panel" style="left:12340px;top:8570px;width:2100px;height:1500px"></div><div class="c17-wall-panel" style="left:14570px;top:8840px;width:780px;height:1230px"></div><div class="c17-wall-vent" style="left:980px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-vent" style="left:3710px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-vent" style="left:6510px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-vent" style="left:10280px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-vent" style="left:12840px"><div class="c17-vent-mouth"><i></i><i></i><i></i></div><div class="c17-vent-mouth"><i></i><i></i><i></i></div></div><div class="c17-wall-pipe"></div><img class="c17-drawing-art c17-drawing-center" src="Wall.Main.Chicken.PNG" alt="Don't choke your chicken" draggable="false"><img class="c17-drawing-art c17-drawing-coke" src="Wall.Main.Coke.PNG" alt="Boss bottle looming over a nervous paper worker" draggable="false"><img class="c17-drawing-art c17-drawing-dcsp" src="Wall.Main.DCSP.PNG" alt="Miserable square peg beside a round hole" draggable="false"><img class="c17-drawing-art c17-drawing-snowball" src="Wall.Main.Snowball.PNG" alt="Scared melting snowball with helmet, paper shield and extinguisher" draggable="false"><img class="c17-drawing-art c17-drawing-human" src="Wall.Main.Human.png" alt="HUMAN in Vesh" draggable="false"><img class="c17-drawing-art c17-drawing-tp" src="Wall.Main.TP.PNG" alt="Three miserable toilet rolls" draggable="false"><img class="c17-drawing-art c17-drawing-poop" src="Wall.Main.Shit.PNG" alt="Blue marker pile with three flies" draggable="false"><img class="c17-drawing-art c17-drawing-rabbit" src="Wall.Main.RabbitHole.PNG" alt="Rabbit beside a burrow" draggable="false"><p class="c17-wall-note">stop throwing butts in the urinal…<br>They harder to re-light</p><svg class="c17-visitor-ink" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg></div></div><div class="c17-wall-controls"><button type="button" data-wall-action="home" aria-label="Return to the chicken">⌂</button><button type="button" data-wall-action="out" aria-label="Zoom out">−</button><button type="button" data-wall-action="in" aria-label="Zoom in">+</button></div><button class="c17-wall-close" type="button" data-wall-action="close" aria-label="Return to the webpage">×</button><div class="c17-ink-actions" hidden><button type="button" data-wall-action="undo">Undo</button><button type="button" data-wall-action="cancel">Cancel</button><button type="button" data-wall-action="save">Save mark</button></div><div class="c17-marker-tools"><div class="c17-marker-palette" hidden role="group" aria-label="Choose marker ink"><button class="c17-ink-choice c17-ink-red" type="button" data-wall-color="red" aria-label="Red marker" aria-pressed="false">${marker('red')}</button><button class="c17-ink-choice c17-ink-blue" type="button" data-wall-color="blue" aria-label="Blue marker" aria-pressed="false">${marker('blue')}</button></div><button class="c17-marker-toggle" type="button" data-wall-action="marker" aria-label="Open markers and draw here" aria-expanded="false" aria-pressed="false">${marker('black')}</button></div><p class="c17-wall-status" role="status" aria-live="polite"></p>`;
     const poopArt = wall.querySelector('.c17-drawing-poop');
     if (poopArt) {
       const hideMissingArt = () => { poopArt.style.display = 'none'; };
@@ -2460,8 +2460,8 @@ function c17OpenDrawingWall() {
     function squashFly(){clearTimeout(flyTimer);flyState='squash';tap=null;leaveFlyRemains();fly.classList.add('squashed');kills++;showScore();if(kills===17)unlockHuman();try{localStorage.setItem(scoreKey,String(kills));}catch(_){}flyLater(()=>{fly.hidden=true;fly.classList.remove('squashed');anchor=null;flyState='hidden';flyLater(flySpawn,kills===17&&missingBlue?4400:flyRandom(1800,4500));},850);}
     function startFly(){stopFly();if(!document.hidden&&!flyReduced.matches)flyLater(flySpawn,flyRandom(1000,3500));}
     function flyDistance(p){return Math.hypot(p.x-fx-5,p.y-fy-5);}
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFly();else if(!wall.hidden)startFly();});
-    flyReduced.addEventListener?.('change',()=>{if(flyReduced.matches)stopFly();else if(!wall.hidden)startFly();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopFly();else if(!wall.hidden&&!infinity)startFly();});
+    flyReduced.addEventListener?.('change',()=>{if(flyReduced.matches)stopFly();else if(!wall.hidden&&!infinity)startFly();});
     const colors = {black:'#171719', red:'#cd2228', blue:'#174aaf'};
     let x=0, y=0, scale=1, restoreFocus=null, drawMode=false, color='black';
     let gesture=null, active=null, session=[], saved=[], frame=0, noticeTimer=0, saving=false;
@@ -2489,11 +2489,99 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
+    // Infinity Wall R1: one intentional aperture, reversible depth, viewport-only stars.
+    const rabbit=world.querySelector('.c17-drawing-rabbit');
+    let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, infinityFrame=0;
+    const depthLimit=5.4, blackDepth=1.45;
+    const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+    function rabbitAperture(){
+      if(!rabbit.complete||!rabbit.naturalWidth)return null;
+      // The center and safe inner ellipse are measured from the approved 2:1 drawing.
+      const w=rabbit.offsetWidth,h=rabbit.offsetHeight;
+      return {x:rabbit.offsetLeft+w*.685,y:rabbit.offsetTop+h*.825,rx:w*.065,ry:h*.045};
+    }
+    function atRabbit(cx,cy){
+      if(drawMode)return false;
+      const a=rabbitAperture();if(!a)return false;
+      return Math.hypot((cx-x-a.x*scale)/(a.rx*scale),(cy-y-a.y*scale)/(a.ry*scale))<=1;
+    }
+    let seed=17017;
+    const randomStar=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    const stars=Array.from({length:260},()=>({angle:randomStar()*Math.PI*2,phase:randomStar(),speed:.065+randomStar()*.15,size:.35+randomStar()*1.1,tint:randomStar(),light:.25+randomStar()*.6}));
+    function makeInfinityLayer(){
+      if(infinityLayer)return;
+      infinityLayer=document.createElement('div');infinityLayer.className='c17-infinity-layer';infinityLayer.hidden=true;
+      infinityLayer.setAttribute('aria-hidden','true');
+      cosmos=document.createElement('img');cosmos.alt='';cosmos.draggable=false;
+      starCanvas=document.createElement('canvas');starContext=starCanvas.getContext('2d');
+      infinityLayer.append(cosmos,starCanvas);view.appendChild(infinityLayer);
+      cosmos.addEventListener('load',requestInfinityPaint);
+    }
+    function requestInfinityPaint(){
+      if(!infinity||infinityFrame)return;
+      infinityFrame=requestAnimationFrame(()=>{infinityFrame=0;if(infinity)paintInfinity();});
+    }
+    function paintInfinity(){
+      const d=infinity.depth,w=view.clientWidth,h=view.clientHeight;
+      // Maintain the ordinary camera values; the extra transform is visual only.
+      const approach=Math.min(d,blackDepth),m=Math.exp(approach),s=scale*m;
+      const center=smooth(approach/blackDepth),px=x+infinity.a.x*scale,py=y+infinity.a.y*scale;
+      const tx=px+(w/2-px)*center-infinity.a.x*s,ty=py+(h/2-py)*center-infinity.a.y*s;
+      world.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+      world.style.display=d>=blackDepth?'none':'';
+      const blackout=smooth((d-.45)/(blackDepth-.45)),space=Math.max(0,d-blackDepth),reveal=smooth(space/.72);
+      infinityLayer.style.opacity=String(blackout);
+      cosmos.style.opacity=String(cosmos.complete&&cosmos.naturalWidth?reveal*.88:0);
+      cosmos.style.transform=`scale(${1+space*.085})`;
+      starCanvas.style.opacity=String(reveal);
+      if(!starContext||!reveal||!w||!h)return;
+      const pixelRatio=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(1500000/(w*h)));
+      const cw=Math.max(1,Math.round(w*pixelRatio)),ch=Math.max(1,Math.round(h*pixelRatio));
+      if(starCanvas.width!==cw||starCanvas.height!==ch){starCanvas.width=cw;starCanvas.height=ch;}
+      const ctx=starContext,reach=Math.hypot(w,h)*.65;
+      ctx.setTransform(cw/w,0,0,ch/h,0,0);ctx.clearRect(0,0,w,h);
+      for(const star of stars){
+        const phase=(star.phase+space*star.speed)%1,r=reach*.018*Math.pow(56,phase);
+        const sx=w/2+Math.cos(star.angle)*r,sy=h/2+Math.sin(star.angle)*r;
+        if(sx<0||sx>w||sy<0||sy>h)continue;
+        const fade=smooth(phase/.13)*smooth((1-phase)/.12);
+        ctx.globalAlpha=star.light*fade;ctx.fillStyle=star.tint<.14?'#bfcee8':star.tint>.9?'#ead9bd':'#f5f5f5';
+        ctx.beginPath();ctx.arc(sx,sy,star.size*(.45+phase*.8),0,Math.PI*2);ctx.fill();
+      }
+      ctx.globalAlpha=1;
+    }
+    function enterInfinity(extra){
+      const a=rabbitAperture();if(!a)return;
+      if(frame){cancelAnimationFrame(frame);frame=0;}
+      paint();makeInfinityLayer();stopFly();
+      infinity={a,depth:clamp(extra,0,.18)};
+      infinityLayer.hidden=false;wall.classList.add('c17-infinity-active');
+      if(!cosmos.hasAttribute('src'))cosmos.src='Wall.Infinity.Cosmos.PNG';
+      requestInfinityPaint();
+    }
+    function leaveInfinity(restart=true){
+      if(!infinity)return;
+      if(infinityFrame){cancelAnimationFrame(infinityFrame);infinityFrame=0;}
+      infinity=null;infinityLayer.hidden=true;infinityLayer.style.opacity='0';
+      cosmos.removeAttribute('src');cosmos.style.opacity='0';starCanvas.width=1;starCanvas.height=1;
+      wall.classList.remove('c17-infinity-active');world.style.display='';paint();
+      if(restart&&!wall.hidden)startFly();
+    }
+    function shiftInfinity(logRatio){
+      if(!infinity)return;
+      const next=infinity.depth+logRatio;
+      if(next<=0){leaveInfinity();beginGesture();return;}
+      infinity.depth=clamp(next,0,depthLimit);requestInfinityPaint();
+    }
     function zoom(next,cx=view.clientWidth/2,cy=view.clientHeight/2) {
-      next=clamp(next,minScale(),maxScale());const ratio=next/scale;
+      if(infinity){shiftInfinity(Math.log(next/scale));return;}
+      const requested=next,limit=maxScale();
+      next=clamp(next,minScale(),limit);const ratio=next/scale;
       x=cx-(cx-x)*ratio;y=cy-(cy-y)*ratio;scale=next;paint();
+      if(requested>limit*1.045&&atRabbit(cx,cy))enterInfinity(Math.log(requested/limit));
     }
     function reset() {
+      leaveInfinity();
       scale=Math.max(minScale(),Math.min(view.clientWidth/420,view.clientHeight/720,1.65));
       x=view.clientWidth/2-7680*scale;y=view.clientHeight/2-5120*scale;paint();
     }
@@ -2570,18 +2658,19 @@ function c17OpenDrawingWall() {
     function close() {
       if(saving)return;
       if(drawMode && (session.length||active)) {notice('Save your mark or cancel it before leaving.');return;}
-      stopFly();flyRemains.replaceChildren();restoreMarker();setDrawing(false);wall.hidden=true;pointers.clear();gesture=null;
+      leaveInfinity(false);stopFly();flyRemains.replaceChildren();restoreMarker();setDrawing(false);wall.hidden=true;pointers.clear();gesture=null;
       document.documentElement.classList.remove('c17-drawing-open');if(restoreFocus)restoreFocus.focus();
     }
     function beginGesture() {
       const p=[...pointers.values()];
       if(p.length===1)gesture={x,y,px:p[0].x,py:p[0].y};
-      else if(p.length>=2){const cx=(p[0].x+p[1].x)/2,cy=(p[0].y+p[1].y)/2;gesture={scale,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),wx:(cx-x)/scale,wy:(cy-y)/scale,cx,cy};}
+      else if(p.length>=2){const cx=(p[0].x+p[1].x)/2,cy=(p[0].y+p[1].y)/2;gesture={scale,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),lastD:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),wx:(cx-x)/scale,wy:(cy-y)/scale,cx,cy};}
       else gesture=null;
     }
     view.addEventListener('pointerdown',e=>{
       if(saving||e.pointerType==='mouse'&&e.button!==0||e.pointerType==='touch'&&active?.pointerType==='pen')return;e.preventDefault();view.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId,point(e));beginGesture();
+      if(infinity){tap=null;return;}
       if(pointers.size>1)tap=null;
       else if(!drawMode&&e.pointerType!=='pen'&&(flyState==='rest'||flyState==='crawl')&&flyDistance(point(e))<=12)tap={id:e.pointerId,p:point(e),time:performance.now()};
       if(pointers.size>=2){removeActive();suppressTouch=true;return;}
@@ -2597,8 +2686,14 @@ function c17OpenDrawingWall() {
       pointers.set(e.pointerId,point(e));const p=[...pointers.values()];
       if(p.length>=2) {
         const cx=drawMode?gesture.cx:(p[0].x+p[1].x)/2,cy=drawMode?gesture.cy:(p[0].y+p[1].y)/2;
-        scale=clamp(gesture.scale*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/Math.max(1,gesture.d),minScale(),maxScale());
-        x=cx-gesture.wx*scale;y=cy-gesture.wy*scale;requestPaint();
+        const distance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),delta=Math.log(Math.max(1,distance)/Math.max(1,gesture.lastD));gesture.lastD=distance;
+        if(infinity){shiftInfinity(delta);return;}
+        const requested=gesture.scale*distance/Math.max(1,gesture.d),limit=maxScale();
+        scale=clamp(requested,minScale(),limit);
+        x=cx-gesture.wx*scale;y=cy-gesture.wy*scale;
+        if(requested>limit*1.045&&delta>0&&atRabbit(cx,cy)){enterInfinity(Math.log(requested/limit));return;}
+        requestPaint();
+      } else if(infinity){return;
       } else if(drawMode) {
         if(!active||active.id!==e.pointerId||suppressTouch)return;
         const events=e.getCoalescedEvents?e.getCoalescedEvents():[e];
@@ -2616,11 +2711,12 @@ function c17OpenDrawingWall() {
       pointers.delete(e.pointerId);if(!pointers.size)suppressTouch=false;beginGesture();
     }
     for(const name of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(name,pointerEnd);
-    view.addEventListener('wheel',e=>{e.preventDefault();if(active||saving)return;const p=point(e);if(e.ctrlKey||e.metaKey){zoom(scale*Math.exp(-e.deltaY*.006),drawMode?view.clientWidth/2:p.x,drawMode?view.clientHeight/2:p.y);}else if(!drawMode){x-=e.deltaX;y-=e.deltaY;paint();}},{passive:false});
+    view.addEventListener('wheel',e=>{e.preventDefault();if(active||saving)return;const p=point(e);if(e.ctrlKey||e.metaKey){zoom(scale*Math.exp(-e.deltaY*.006),drawMode?view.clientWidth/2:p.x,drawMode?view.clientHeight/2:p.y);}else if(!drawMode&&!infinity){x-=e.deltaX;y-=e.deltaY;paint();}},{passive:false});
     wall.addEventListener('click',e=>{
       const colorButton=e.target.closest('[data-wall-color]');if(colorButton){finishStroke();chooseColor(colorButton.dataset.wallColor);return;}
       const b=e.target.closest('[data-wall-action]');if(!b||saving)return;const a=b.dataset.wallAction;
       if(a==='close')close();
+      else if(infinity&&!['home','in','out'].includes(a))return;
       else if(a==='marker'){finishStroke();if(!drawMode)setDrawing(true);else chooseColor('black');}
       else if(a==='save')saveSession();
       else if(a==='cancel'){cancelSession();setDrawing(false);}
@@ -2632,7 +2728,7 @@ function c17OpenDrawingWall() {
       if(e.key==='Escape'){e.preventDefault();if(drawMode){cancelSession();setDrawing(false);}else close();}
       else if(e.key==='+'||e.key==='='){e.preventDefault();finishStroke();zoom(scale*1.2);}
       else if(e.key==='-'){e.preventDefault();finishStroke();zoom(scale/1.2);}
-      else if(e.key.startsWith('Arrow')&&!drawMode){e.preventDefault();x+=e.key==='ArrowLeft'?70:e.key==='ArrowRight'?-70:0;y+=e.key==='ArrowUp'?70:e.key==='ArrowDown'?-70:0;paint();}
+      else if(e.key.startsWith('Arrow')&&!drawMode&&!infinity){e.preventDefault();x+=e.key==='ArrowLeft'?70:e.key==='ArrowRight'?-70:0;y+=e.key==='ArrowUp'?70:e.key==='ArrowDown'?-70:0;paint();}
       else if(e.key==='Tab'){
         const items=[...wall.querySelectorAll('button,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length);
         const first=items[0],last=items.at(-1);
@@ -2640,7 +2736,7 @@ function c17OpenDrawingWall() {
       }
     });
     let size={w:0,h:0};
-    window.addEventListener('resize',()=>{if(wall.hidden)return;finishStroke();x+=(view.clientWidth-size.w)/2;y+=(view.clientHeight-size.h)/2;size={w:view.clientWidth,h:view.clientHeight};scale=Math.max(scale,minScale());paint();},{passive:true});
+    window.addEventListener('resize',()=>{if(wall.hidden)return;finishStroke();leaveInfinity();x+=(view.clientWidth-size.w)/2;y+=(view.clientHeight-size.h)/2;size={w:view.clientWidth,h:view.clientHeight};scale=Math.max(scale,minScale());paint();},{passive:true});
     wall.c17Show=()=>{
       restoreFocus=document.activeElement;wall.hidden=false;document.documentElement.classList.add('c17-drawing-open');startFly();
       requestAnimationFrame(()=>{if(wall.hidden)return;size={w:view.clientWidth,h:view.clientHeight};reset();view.focus();loadMarks();});
