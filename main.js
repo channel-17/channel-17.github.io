@@ -2489,7 +2489,7 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R7: freely explorable galaxy, dark fractured crust and warm fissures.
+    // Infinity Wall R8: one continuous view of the fractured world at every distance.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
     let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0;
     const blackDepth=1.45;
@@ -2534,7 +2534,6 @@ function c17OpenDrawingWall() {
       const p=galaxyProjection(galaxySites.lava,d,w,h);
       return {...p,opacity:smooth((p.size-.95)/1.35),travel:Math.max(0,Math.log(p.size/4.2)/1.45)};
     }
-    function planetReady(){return !!planetSurface;}
     function panInfinity(dx,dy){
       if(!infinity||infinity.depth<blackDepth)return;
       const z=galaxyScale();
@@ -2590,6 +2589,33 @@ function c17OpenDrawingWall() {
     }
     // A surface map, projected onto a sphere by tracing the camera rays.
     // All rendering stays in one small reusable canvas; no 3D library or idle loop.
+    // Pre-filter the actual incandescent fractures, not a solid red proxy.
+    // RMS filtering preserves narrow bright fissures below one screen pixel.
+    function buildPlanetAtlas(data,width,height){
+      let rSum=0,gSum=0,bSum=0;
+      for(let i=0;i<data.length;i+=4){
+        const r=data[i],g=data[i+1],b=data[i+2];
+        const heat=clamp((r-Math.max(g,b)-3)/70,0,1),e=heat*(1.10+.30*heat);
+        data[i]=r*e;data[i+1]=g*e*.86;data[i+2]=b*e*.45;data[i+3]=(g+b)*.5;
+        rSum+=data[i];gSum+=data[i+1];bSum+=data[i+2];
+      }
+      const levels=[{width,height,data}];
+      while(width>24&&height>12){
+        const nw=width/2,nh=height/2,next=new Uint8ClampedArray(nw*nh*4);
+        for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){
+          const a=(y*2*width+x*2)*4,b=a+4,c=a+width*4,d=c+4,i=(y*nw+x)*4;
+          for(let k=0;k<3;k++){
+            const p=data[a+k],q=data[b+k],r=data[c+k],s=data[d+k];
+            next[i+k]=Math.sqrt((p*p+q*q+r*r+s*s)*.25);
+          }
+          next[i+3]=(data[a+3]+data[b+3]+data[c+3]+data[d+3])*.25;
+        }
+        width=nw;height=nh;data=next;levels.push({width,height,data});
+      }
+      const scale=250/Math.max(1,rSum,gSum,bSum);
+      const ember=[rSum,gSum,bSum].map(v=>Math.round(clamp(v*scale,0,250))).join(',');
+      return {levels,ember};
+    }
     function preparePlanet(){
       if(lavaPlanet)return;
       const map=new Image();lavaPlanet=map;map.decoding='async';
@@ -2598,10 +2624,10 @@ function c17OpenDrawingWall() {
         try{
           const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
           if(!context)throw new Error('Planet texture canvas unavailable');
-          // A single bounded atlas prevents abrupt detail jumps between texture levels.
+          // Separate emitted heat from reflected rock once, before filtering distant detail.
           canvas.width=1536;canvas.height=768;
           context.drawImage(map,0,0,canvas.width,canvas.height);
-          const atlas={width:canvas.width,height:canvas.height,data:context.getImageData(0,0,canvas.width,canvas.height).data};
+          const atlas=buildPlanetAtlas(context.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height);
           canvas.width=canvas.height=1;
           const surface=document.createElement('canvas'),renderer=surface.getContext('2d');
           if(!renderer)throw new Error('Planet renderer unavailable');
@@ -2622,14 +2648,16 @@ function c17OpenDrawingWall() {
       }
       const pixels=ps.pixels.data;
       const span=diameter/Math.max(1,viewport);
-      // Logarithmic reveal: surface contrast resolves continuously as distance closes.
-      const detail=smooth(Math.log1p(span*12)/Math.log1p(10.8));
-      const ember=1-smooth((diameter-12)/90);
+      // Refine texture sampling continuously, without changing the underlying surface colors.
+      const levels=ps.atlas.levels;
+      const lod=clamp(Math.log2(levels[0].width/Math.max(1,diameter*4.5)),0,levels.length-1);
+      const tier=Math.floor(lod),mix=smooth(lod-tier);
       const rotation=-.62+.38*smooth(travel/3.7);
       const distance=Math.sqrt(1+Math.pow(2.35/Math.max(.01,span),2));
       const k=1/Math.sqrt(distance*distance-1),k2=k*k;
-      const map=ps.atlas;
+      const map=levels[tier],low=levels[Math.min(tier+1,levels.length-1)];
       const data=map.data,mw=map.width,mh=map.height;
+      const lowData=low.data,lw=low.width,lh=low.height;
       // No atmosphere halo: the almost-black crust reflects light and only the fractures emit it.
       const radius=n*.463,invR=1/radius;
       const sinR=Math.sin(rotation),cosR=Math.cos(rotation);
@@ -2651,20 +2679,29 @@ function c17OpenDrawingWall() {
           const a0=((a%mw)+mw)%mw,a1=(a0+1)%mw,b1=Math.min(b+1,mh-1);
           const fx=u-a,fy=clamp(v-b,0,1);
           const i00=(b*mw+a0)*4,i10=(b*mw+a1)*4,i01=(b1*mw+a0)*4,i11=(b1*mw+a1)*4;
-          const red=(data[i00]*(1-fx)+data[i10]*fx)*(1-fy)+(data[i01]*(1-fx)+data[i11]*fx)*fy;
-          const green=(data[i00+1]*(1-fx)+data[i10+1]*fx)*(1-fy)+(data[i01+1]*(1-fx)+data[i11+1]*fx)*fy;
-          const blue=(data[i00+2]*(1-fx)+data[i10+2]*fx)*(1-fy)+(data[i01+2]*(1-fx)+data[i11+2]*fx)*fy;
+          let red=(data[i00]*(1-fx)+data[i10]*fx)*(1-fy)+(data[i01]*(1-fx)+data[i11]*fx)*fy;
+          let green=(data[i00+1]*(1-fx)+data[i10+1]*fx)*(1-fy)+(data[i01+1]*(1-fx)+data[i11+1]*fx)*fy;
+          let blue=(data[i00+2]*(1-fx)+data[i10+2]*fx)*(1-fy)+(data[i01+2]*(1-fx)+data[i11+2]*fx)*fy;
+          let rock=(data[i00+3]*(1-fx)+data[i10+3]*fx)*(1-fy)+(data[i01+3]*(1-fx)+data[i11+3]*fx)*fy;
+          if(mix>.0001){
+            const lu=u*lw/mw,lv=v*lh/mh;
+            const x=Math.floor(lu),y=clamp(Math.floor(lv),0,lh-1);
+            const x0=((x%lw)+lw)%lw,x1=(x0+1)%lw,y1=Math.min(y+1,lh-1);
+            const f=lu-x,g=clamp(lv-y,0,1);
+            const aa=(y*lw+x0)*4,bb=(y*lw+x1)*4,cc=(y1*lw+x0)*4,dd=(y1*lw+x1)*4;
+            const lr=(lowData[aa]*(1-f)+lowData[bb]*f)*(1-g)+(lowData[cc]*(1-f)+lowData[dd]*f)*g;
+            const lg=(lowData[aa+1]*(1-f)+lowData[bb+1]*f)*(1-g)+(lowData[cc+1]*(1-f)+lowData[dd+1]*f)*g;
+            const lb=(lowData[aa+2]*(1-f)+lowData[bb+2]*f)*(1-g)+(lowData[cc+2]*(1-f)+lowData[dd+2]*f)*g;
+            const lk=(lowData[aa+3]*(1-f)+lowData[bb+3]*f)*(1-g)+(lowData[cc+3]*(1-f)+lowData[dd+3]*f)*g;
+            red+=(lr-red)*mix;green+=(lg-green)*mix;blue+=(lb-blue)*mix;rock+=(lk-rock)*mix;
+          }
           // Neutral basalt stays dark even on the lit side; incandescent fractures light themselves.
           const light=clamp(nx*-.78+ny*.42+nz*.47,0,1);
           const illumination=.13+1.15*Math.pow(light,.82);
-          const heat=clamp((red-Math.max(green,blue)-3)/70,0,1);
-          const emission=detail*heat*(1.10+.30*heat);
-          const rock=(green+blue)*.5;
-          const crust=rock*(1-ember)*illumination;
-          const distant=ember*illumination;
-          pixels[i]=crust+90*distant+red*emission;
-          pixels[i+1]=crust+32*distant+green*emission*.86;
-          pixels[i+2]=crust+12*distant+blue*emission*.45;
+          const crust=rock*illumination;
+          pixels[i]=crust+red;
+          pixels[i+1]=crust+green;
+          pixels[i+2]=crust+blue;
           pixels[i+3]=Math.round(255*clamp((1-r)*radius+.5,0,1));
         }
       }
@@ -2678,29 +2715,27 @@ function c17OpenDrawingWall() {
       const r=Math.max(p.size*.55+2,14);
       // No draw, no texture work, and no tracking when the object is beyond this viewport.
       if(p.opacity<=0||p.x+r<0||p.x-r>w||p.y+r<0||p.y-r>h)return;
-      const mixture=planetReady()?smooth((p.size-5)/15):0;
-      // Warm distant ember, becoming deep red through proximity alone.
-      // No movement, flashing, marker, or assistance in finding its location.
-      if(mixture<1){
-        const heat=smooth((p.size-3)/12);
-        const red=Math.round(246-64*heat),green=Math.round(189-143*heat),blue=Math.round(105-70*heat);
-        const rgb=`${red},${green},${blue}`,core=Math.min(p.size*.45,5);
-        const halo=core*2.35+1;
-        ctx.globalAlpha=p.opacity*(1-mixture)*.90;
-        const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,halo);
-        glow.addColorStop(0,`rgba(${rgb},.23)`);
-        glow.addColorStop(.42,`rgba(${rgb},.095)`);
-        glow.addColorStop(1,`rgba(${rgb},0)`);
-        ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p.x,p.y,halo,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle=`rgb(${rgb})`;ctx.beginPath();
-        ctx.arc(p.x,p.y,core,0,Math.PI*2);ctx.fill();
+      // The real sphere is drawn at every size; only the unresolved heat is a tiny optical point.
+      const sphere=renderPlanet(p.size,Math.min(w,h),p.travel);
+      if(sphere){
+        const size=p.size/.926;
+        ctx.globalAlpha=p.opacity;
+        ctx.drawImage(sphere,p.x-size/2,p.y-size/2,size,size);
       }
-      if(mixture>0){
-        const sphere=renderPlanet(p.size,Math.min(w,h),p.travel);
-        if(sphere){
-          const size=p.size/.926;
-          ctx.globalAlpha=p.opacity*mixture;
-          ctx.drawImage(sphere,p.x-size/2,p.y-size/2,size,size);
+      const point=1-smooth((p.size-2.2)/5.4);
+      if(point>0||!sphere){
+        const strength=sphere?point:1-smooth((p.size-2.2)/5.4);
+        if(strength>0){
+          const rgb=planetSurface?planetSurface.atlas.ember:'250,107,32';
+          const core=Math.min(p.size*.36,1.8),halo=core*2.8+1;
+          ctx.globalAlpha=p.opacity*strength*.90;
+          const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,halo);
+          glow.addColorStop(0,`rgba(${rgb},.50)`);
+          glow.addColorStop(.40,`rgba(${rgb},.12)`);
+          glow.addColorStop(1,`rgba(${rgb},0)`);
+          ctx.fillStyle=glow;ctx.beginPath();ctx.arc(p.x,p.y,halo,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle=`rgb(${rgb})`;ctx.beginPath();
+          ctx.arc(p.x,p.y,core,0,Math.PI*2);ctx.fill();
         }
       }
       ctx.globalAlpha=1;
