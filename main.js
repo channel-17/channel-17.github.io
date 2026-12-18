@@ -2489,7 +2489,7 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R5: freely explorable galaxy, warm distant discovery.
+    // Infinity Wall R7: freely explorable galaxy, dark fractured crust and warm fissures.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
     let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0;
     const blackDepth=1.45;
@@ -2598,38 +2598,39 @@ function c17OpenDrawingWall() {
         try{
           const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
           if(!context)throw new Error('Planet texture canvas unavailable');
-          // Mipmap levels avoid showing close-range lava detail from interstellar distance.
-          const levels=[64,256,1024].map(width=>{
-            canvas.width=width;canvas.height=width/2;
-            context.drawImage(map,0,0,width,width/2);
-            return {width,height:width/2,data:context.getImageData(0,0,width,width/2).data};
-          });
+          // A single bounded atlas prevents abrupt detail jumps between texture levels.
+          canvas.width=1536;canvas.height=768;
+          context.drawImage(map,0,0,canvas.width,canvas.height);
+          const atlas={width:canvas.width,height:canvas.height,data:context.getImageData(0,0,canvas.width,canvas.height).data};
+          canvas.width=canvas.height=1;
           const surface=document.createElement('canvas'),renderer=surface.getContext('2d');
           if(!renderer)throw new Error('Planet renderer unavailable');
-          planetSurface={surface,renderer,levels,pixels:null};
+          planetSurface={surface,renderer,atlas,pixels:null};
         }catch(error){console.warn('Infinity planet texture unavailable',error);}
         requestInfinityPaint();
       });
       map.addEventListener('error',()=>{if(lavaPlanet===map)requestInfinityPaint();});
-      map.src='Wall.Infinity.Lava.Texture.PNG';
+      map.src='Wall.Infinity.Lava.Texture.R7.PNG';
     }
     function renderPlanet(diameter,viewport,travel){
       const ps=planetSurface;
       if(!ps)return null;
-      const n=Math.min(512,Math.max(40,Math.ceil(diameter*1.25/16)*16));
+      const n=Math.min(576,Math.max(40,Math.ceil(diameter*1.25/16)*16));
       if(ps.lastDiameter===diameter&&ps.lastViewport===viewport&&ps.lastTravel===travel)return ps.surface;
       if(!ps.pixels||ps.surface.width!==n){
         ps.surface.width=n;ps.surface.height=n;ps.pixels=ps.renderer.createImageData(n,n);
       }
       const pixels=ps.pixels.data;
       const span=diameter/Math.max(1,viewport);
-      const detail=smooth((span-.10)/.55);
-      const rotation=.32+.38*smooth(travel/3.7);
+      // Logarithmic reveal: surface contrast resolves continuously as distance closes.
+      const detail=smooth(Math.log1p(span*12)/Math.log1p(10.8));
+      const ember=1-smooth((diameter-12)/90);
+      const rotation=-.62+.38*smooth(travel/3.7);
       const distance=Math.sqrt(1+Math.pow(2.35/Math.max(.01,span),2));
       const k=1/Math.sqrt(distance*distance-1),k2=k*k;
-      const map=ps.levels[span<.13?0:span<.23?1:2];
+      const map=ps.atlas;
       const data=map.data,mw=map.width,mh=map.height;
-      // Keep space-facing darkness, a soft lit limb, and hot fissures rather than painted highlights.
+      // No atmosphere halo: the almost-black crust reflects light and only the fractures emit it.
       const radius=n*.463,invR=1/radius;
       const sinR=Math.sin(rotation),cosR=Math.cos(rotation);
       const step=invR,edge=1.05;
@@ -2639,11 +2640,7 @@ function c17OpenDrawingWall() {
           const qx=(l+.5-n/2)*step,r2=qx*qx+qy*qy;
           if(r2>edge*edge){pixels[i]=pixels[i+1]=pixels[i+2]=pixels[i+3]=0;continue;}
           const r=Math.sqrt(r2);
-          if(r>1){
-            // Very faint atmospheric scattering just outside the silhouette.
-            pixels[i]=125;pixels[i+1]=29;pixels[i+2]=17;
-            pixels[i+3]=Math.round(18*Math.exp(-(r-1)*92));continue;
-          }
+          if(r>1){pixels[i]=pixels[i+1]=pixels[i+2]=pixels[i+3]=0;continue;}
           const z=Math.sqrt(Math.max(0,1-r2)),div=1+k2*r2;
           const along=(distance-z)*k/div;
           const nx=qx*along,ny=qy*along,nz=(distance*k2*r2+z)/div;
@@ -2657,14 +2654,17 @@ function c17OpenDrawingWall() {
           const red=(data[i00]*(1-fx)+data[i10]*fx)*(1-fy)+(data[i01]*(1-fx)+data[i11]*fx)*fy;
           const green=(data[i00+1]*(1-fx)+data[i10+1]*fx)*(1-fy)+(data[i01+1]*(1-fx)+data[i11+1]*fx)*fy;
           const blue=(data[i00+2]*(1-fx)+data[i10+2]*fx)*(1-fy)+(data[i01+2]*(1-fx)+data[i11+2]*fx)*fy;
-          const light=Math.max(0,nx*-.66+ny*.37+nz*.65);
-          const illumination=.19+.81*Math.pow(light,.76);
-          const fissure=Math.max(0,red-45)*.24*detail;
-          const facing=clamp((nz-distance*k2*r2/div)*Math.sqrt(div),0,1);
-          const rim=Math.pow(1-facing,4)*(.22+.78*light);
-          pixels[i]=(56+(Math.min(236,red*2.55)-56)*detail)*illumination+fissure+rim*39;
-          pixels[i+1]=(10+(green*1.85-10)*detail)*illumination+fissure*.12+rim*10;
-          pixels[i+2]=(12+(blue*1.5-12)*detail)*illumination+rim*6;
+          // Neutral basalt stays dark even on the lit side; incandescent fractures light themselves.
+          const light=clamp(nx*-.78+ny*.42+nz*.47,0,1);
+          const illumination=.13+1.15*Math.pow(light,.82);
+          const heat=clamp((red-Math.max(green,blue)-3)/70,0,1);
+          const emission=detail*heat*(1.10+.30*heat);
+          const rock=(green+blue)*.5;
+          const crust=rock*(1-ember)*illumination;
+          const distant=ember*illumination;
+          pixels[i]=crust+90*distant+red*emission;
+          pixels[i+1]=crust+32*distant+green*emission*.86;
+          pixels[i+2]=crust+12*distant+blue*emission*.45;
           pixels[i+3]=Math.round(255*clamp((1-r)*radius+.5,0,1));
         }
       }
