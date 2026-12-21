@@ -15098,3 +15098,8 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 .c17-jewel-art>img{width:100%;height:100%;display:block;object-fit:contain}
 #c17JewelPupil{position:absolute;left:50%;top:8.5%;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:50%;padding:0;cursor:pointer}
 #c17JewelPupil[aria-pressed=true]{box-shadow:0 0 24px 5px #ff008a88,inset 0 0 12px #ffb5e566}
+
+/* Jewel R2 — asset and presentation correction */
+#home .c17-jewel-button img{filter:grayscale(1) sepia(1) saturate(1.65) brightness(1.18);}
+#c17JewelPage .c17-jewel-art{width:min(90vw,42dvh);height:auto;aspect-ratio:1/2;max-height:84dvh;border:0;outline:0;}
+#c17JewelPage .c17-jewel-art>img{border:0;outline:0;box-shadow:none;}
