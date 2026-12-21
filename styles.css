@@ -15084,3 +15084,17 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 #c17DrawingWall.c17-infinity-active .c17-wall-close {opacity:.35;}
 #c17DrawingWall.c17-infinity-active .c17-wall-controls:focus-within,
 #c17DrawingWall.c17-infinity-active .c17-wall-close:focus-visible {opacity:1;}
+
+/* Jewel R1 — isolated Station additions */
+#home .c17-jewel-button{position:relative;width:44px;height:44px;padding:0;border:0;background:transparent;pointer-events:auto;flex:none}
+#home .c17-jewel-button img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+#c17PeepPage[hidden],#c17JewelPage[hidden]{display:none!important}
+#c17PeepPage{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#000;touch-action:pan-y}
+#c17PeepPage .survivor-chalk{position:relative!important;inset:auto!important;transform:none!important;width:64px!important;height:64px!important;margin:0!important;padding:0;border:0;background:none;opacity:1!important;visibility:visible!important;animation:none!important;pointer-events:auto}
+#c17PeepPage .survivor-chalk img{width:100%;height:100%;object-fit:contain;display:block}
+#c17JewelPage{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center}
+#c17JewelBack{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;z-index:2;background:none;border:0;color:#d9bc76;font-size:42px;line-height:1;cursor:pointer}
+.c17-jewel-art{position:relative;width:min(90vw,44vh);aspect-ratio:1/2;max-height:88vh}
+.c17-jewel-art>img{width:100%;height:100%;display:block;object-fit:contain}
+#c17JewelPupil{position:absolute;left:50%;top:8.5%;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);border:0;background:transparent;border-radius:50%;padding:0;cursor:pointer}
+#c17JewelPupil[aria-pressed=true]{box-shadow:0 0 24px 5px #ff008a88,inset 0 0 12px #ffb5e566}
