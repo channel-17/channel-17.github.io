@@ -6548,3 +6548,8 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
   }
  });
 })();
+
+/* Jewel R1 — Station swipe and independent trophy page */
+(()=>{const home=document.getElementById('home'), peep=document.getElementById('c17PeepPage'), jewel=document.getElementById('c17JewelPage'), button=document.getElementById('c17JewelButton'), pupil=document.getElementById('c17JewelPupil');if(!home||!peep||!jewel||!button||!pupil)return;
+let start=null;home.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button,a,input,textarea,form')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});home.addEventListener('touchcancel',()=>{start=null;});home.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5)return;if(dx<0&&peep.hidden){peep.hidden=false;}else if(dx>0&&!peep.hidden){peep.hidden=true;}},{passive:true});
+button.addEventListener('click',()=>{jewel.hidden=false;});const close=()=>{jewel.hidden=true;pupil.setAttribute('aria-pressed','false');};document.getElementById('c17JewelBack').addEventListener('click',close);pupil.addEventListener('click',()=>pupil.setAttribute('aria-pressed',String(pupil.getAttribute('aria-pressed')!=='true')));document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!jewel.hidden)close();else if(!peep.hidden)peep.hidden=true;}});document.getElementById('survivorChalk').addEventListener('click',()=>{peep.hidden=true;});})();
