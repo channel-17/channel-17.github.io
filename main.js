@@ -6552,4 +6552,96 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
 /* Jewel R1 — Station swipe and independent trophy page */
 (()=>{const home=document.getElementById('home'), peep=document.getElementById('c17PeepPage'), jewel=document.getElementById('c17JewelPage'), button=document.getElementById('c17JewelButton'), pupil=document.getElementById('c17JewelPupil');if(!home||!peep||!jewel||!button||!pupil)return;
 let start=null;home.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button,a,input,textarea,form')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});home.addEventListener('touchcancel',()=>{start=null;});home.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5)return;if(dx<0&&peep.hidden){peep.hidden=false;}else if(dx>0&&!peep.hidden){peep.hidden=true;}},{passive:true});
-button.addEventListener('click',()=>{jewel.hidden=false;});const close=()=>{jewel.hidden=true;pupil.setAttribute('aria-pressed','false');};document.getElementById('c17JewelBack').addEventListener('click',close);pupil.addEventListener('click',()=>pupil.setAttribute('aria-pressed',String(pupil.getAttribute('aria-pressed')!=='true')));document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!jewel.hidden)close();else if(!peep.hidden)peep.hidden=true;}});document.getElementById('survivorChalk').addEventListener('click',()=>{peep.hidden=true;});})();
+
+// Jewel R3: drive only the interior eye; the trophy image remains fixed.
+const eye=pupil.querySelector('.c17-jewel-eye');
+if(!eye)return;
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+const random=(min,max)=>min+Math.random()*(max-min);
+const ease=t=>t*t*(3-2*t);
+let frame=0, started=0, last=0, nextLook=0, nextBlink=0, blinkStart=-1, blinkLength=0;
+let x=0,y=0,fromX=0,fromY=0,toX=0,toY=0,lookStart=0,lookLength=1;
+let activePointer=null, touchX=0,touchY=0,attentiveUntil=0,reactUntil=0;
+const planLook=now=>{
+  fromX=x;fromY=y;
+  const a=random(0,Math.PI*2),r=random(4,16);
+  toX=Math.cos(a)*r;toY=Math.sin(a)*r*.87;
+  lookStart=now;lookLength=random(620,1250);
+  nextLook=now+lookLength+random(650,2000);
+};
+const planBlink=now=>{nextBlink=now+random(3100,6900);};
+function animate(now){
+  frame=0;
+  if(jewel.hidden||document.hidden)return;
+  if(!started){started=now;last=now;planLook(now);planBlink(now);}
+  const dt=Math.min(50,Math.max(0,now-last));last=now;
+  const calm=reduced.matches;
+  const tracking=activePointer!==null||now<attentiveUntil;
+  if(tracking){
+    const k=1-Math.exp(-dt/95);
+    x+=(touchX-x)*k;y+=(touchY-y)*k;
+  }else if(calm){
+    const k=1-Math.exp(-dt/240);x+=(0-x)*k;y+=(0-y)*k;
+  }else{
+    if(now>=nextLook)planLook(now);
+    const t=ease(clamp((now-lookStart)/lookLength,0,1));
+    x=fromX+(toX-fromX)*t;y=fromY+(toY-fromY)*t;
+  }
+  if(now>=nextBlink){blinkStart=now;blinkLength=random(225,345);planBlink(now);}
+  let lid=1;
+  if(blinkStart>=0){
+    const p=(now-blinkStart)/blinkLength;
+    if(p<1){const s=p<.34?p/.34:(1-p)/.66;lid=1-.94*ease(clamp(s,0,1));}
+    else blinkStart=-1;
+  }
+  const time=(now-started)/1000;
+  const breath=calm?0:Math.sin(time*1.85)*.065+Math.sin(time*.79)*.035;
+  const wake=clamp((reactUntil-now)/640,0,1);
+  const scale=.94+breath+wake*.17;
+  eye.style.transform='translate(-50%,-50%) translate('+x.toFixed(2)+'%,'+y.toFixed(2)+'%) scale('+scale.toFixed(3)+','+(scale*lid).toFixed(3)+')';
+  eye.style.opacity=String((.71+breath*.85+wake*.12)*(.55+.45*lid));
+  eye.style.filter='brightness('+(1.01+breath*1.5+wake*.21).toFixed(3)+')';
+  frame=requestAnimationFrame(animate);
+}
+function stop(){
+  if(frame)cancelAnimationFrame(frame);frame=0;started=0;last=0;
+  activePointer=null;attentiveUntil=0;reactUntil=0;blinkStart=-1;
+  x=0;y=0;
+  eye.style.removeProperty('transform');eye.style.removeProperty('opacity');eye.style.removeProperty('filter');
+}
+function startEye(){if(!frame&&!jewel.hidden&&!document.hidden)frame=requestAnimationFrame(animate);}
+function track(e){
+  const rect=pupil.getBoundingClientRect();
+  if(!rect.width)return;
+  let u=(e.clientX-(rect.left+rect.width/2))/(rect.width/2);
+  let v=(e.clientY-(rect.top+rect.height/2))/(rect.height/2);
+  const length=Math.max(1,Math.hypot(u,v));u/=length;v/=length;
+  touchX=u*17;touchY=v*15;
+  const now=performance.now();attentiveUntil=now+900;nextLook=attentiveUntil;
+}
+pupil.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  activePointer=e.pointerId;track(e);reactUntil=performance.now()+640;
+  try{pupil.setPointerCapture(e.pointerId);}catch(_){}
+});
+jewel.addEventListener('pointermove',e=>{
+  if(e.pointerId===activePointer||e.pointerType==='mouse')track(e);
+});
+function release(e){
+  if(activePointer!==e.pointerId)return;
+  activePointer=null;attentiveUntil=performance.now()+900;nextLook=attentiveUntil;
+}
+pupil.addEventListener('pointerup',release);
+pupil.addEventListener('pointercancel',release);
+pupil.addEventListener('lostpointercapture',release);
+pupil.addEventListener('click',e=>{
+  if(e.detail===0){touchX=0;touchY=0;attentiveUntil=performance.now()+900;nextLook=attentiveUntil;}
+  reactUntil=performance.now()+640;
+});
+button.addEventListener('click',()=>{jewel.hidden=false;startEye();});
+const close=()=>{jewel.hidden=true;stop();};
+document.getElementById('c17JewelBack').addEventListener('click',close);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else startEye();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!jewel.hidden)close();else if(!peep.hidden)peep.hidden=true;}});
+document.getElementById('survivorChalk').addEventListener('click',()=>{peep.hidden=true;});})();
