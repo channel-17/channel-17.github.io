@@ -15087,7 +15087,7 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 
 /* Jewel R1 — isolated Station additions */
 #home .c17-jewel-button{position:relative;width:44px;height:44px;padding:0;border:0;background:transparent;pointer-events:auto;flex:none}
-#home .c17-jewel-button img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+#home .c17-jewel-button img{position:absolute;left:50%;top:50%;width:40px;height:40px;max-width:none;max-height:none;transform:translate(-50%,-50%);object-fit:contain;display:block;pointer-events:none}
 #c17PeepPage[hidden],#c17JewelPage[hidden]{display:none!important}
 #c17PeepPage{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#000;touch-action:pan-y}
 #c17PeepPage .survivor-chalk{position:relative!important;inset:auto!important;transform:none!important;width:64px!important;height:64px!important;margin:0!important;padding:0;border:0;background:none;opacity:1!important;visibility:visible!important;animation:none!important;pointer-events:auto}
@@ -15098,7 +15098,8 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 .c17-jewel-art>img{width:100%;height:100%;display:block;object-fit:contain}
 
 /* Jewel R2 — asset and presentation correction */
-#home .c17-jewel-button img{filter:grayscale(1) sepia(1) saturate(1.65) brightness(1.18);}
+/* Jewel R4 approved PNG: keep its native champagne-gold palette. */
+#home .c17-jewel-button img{filter:none;opacity:1;}
 #c17JewelPage .c17-jewel-art{width:min(90vw,42dvh);height:auto;aspect-ratio:1/2;max-height:84dvh;border:0;outline:0;}
 #c17JewelPage .c17-jewel-art>img{border:0;outline:0;box-shadow:none;}
 
