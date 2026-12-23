@@ -6551,7 +6551,268 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
 
 /* Sacred Glob R1 — Station swipe and independent trophy page */
 (()=>{const home=document.getElementById('home'), peep=document.getElementById('c17PeepPage'), glob=document.getElementById('c17GlobPage'), button=document.getElementById('c17GlobButton');if(!home||!peep||!glob||!button)return;
-let start=null;home.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button,a,input,textarea,form')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});home.addEventListener('touchcancel',()=>{start=null;});home.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5)return;if(dx<0&&peep.hidden){peep.hidden=false;}else if(dx>0&&!peep.hidden){peep.hidden=true;}},{passive:true});
+// Station Book R1 — one physical, finger-controlled sheet. The verso is the
+// existing Vesh English Edition (exact spelling, approved glyph paths).
+(function c17InstallStationBook(home, peep, glob) {
+  const sheet = document.createElement('canvas');
+  sheet.id = 'c17BookSheet';
+  sheet.hidden = true;
+  sheet.setAttribute('aria-hidden','true');
+  document.body.appendChild(sheet);
+  const ctx = sheet.getContext('2d');
+  if (!ctx) return;
+  const makeWindow = parent => {
+    const area = document.createElement('div');
+    area.className = 'c17-book-window';
+    area.setAttribute('aria-hidden','true');
+    parent.appendChild(area);
+    return area;
+  };
+  const forward = makeWindow(home);
+  const backward = makeWindow(peep);
+  const nodes = home.querySelector('.nodes');
+  const corners = home.querySelector('.c17-station-secrets');
+  const texture = document.createElement('canvas');
+  const ink = texture.getContext('2d');
+  const root = document.documentElement;
+
+  // Source text remains here for future director-only revisions.
+  const letter = [
+    'EXECUTIVE OFFICE OF THE PRESIDENT',
+    'Washington, D.C.',
+    'Dear Mr… Jinx:',
+    'After an unnecessarily thorough review of your hand-drawn application, alongside the ENTIRE Tesla selection committee, we have unanimously determined that you are clearly not the individual humanity wishes to represent us during first contact.',
+    'Your recommendation to install a window that could be cracked open during flight “for fun” has been forwarded to our engineering department, where it remains a source of considerable amusement.',
+    'Furthermore, your artificial intelligence assistant’s repeated assurances that you were “getting closer” do not constitute professional references.',
+    'We regret to inform you that your prospective seat aboard our private spacecraft has since been procured by your intended cabin-mate, Ms. Taylor Swift, on behalf of her dog.',
+    'The dog was neither consulted nor informed of the mission and has still demonstrated a greater understanding of its incredibly simplistic objectives.',
+    'Your application has therefore been denied indefinitely, retroactively, and on behalf of several planets we have yet to discover.',
+    'You have been predesignated for extensive terrestrial duties within the Department of Human Resources, Division of Miscellaneous Labor.',
+    'We appreciate your enthusiasm for leaving Earth. Frankly, our enthusiasm for your departure initially exceeded your own.',
+    'Please refrain from reapplying… particularly in crayon.',
+    'Remember, not all who seek enlightenment find it. Some are simply asked to remain seated.',
+    'Sincerely,',
+    'Director of Interplanetary Personnel',
+    'Executive Office of the President'
+  ];
+
+  // Reuse the canonical A–Z glyph table, including every dot. No new alphabet.
+  veshMarkup('');
+  const glyphs = veshMarkup.glyphs;
+  const forms = Object.fromEntries(Object.entries(glyphs).map(([key,[path,dots]]) =>
+    [key,{path:new Path2D(path),dots}]));
+  let W=0,H=0,D=1,textureD=1,p=0,slant=0,gesture=null,frame=0,settling=false;
+  const clamp = (n,a=0,b=1) => Math.max(a,Math.min(b,n));
+
+  // A centered, completely invisible swipe window, about the loader's width.
+  // Keep it in the blank space below the three Station nodes.
+  function positionWindows() {
+    const viewH = document.documentElement.clientHeight || innerHeight;
+    const box = nodes.getBoundingClientRect();
+    const corner = corners.getBoundingClientRect();
+    const low = box.bottom+26;
+    const high = (corner.top>0?corner.top:viewH-65)-24;
+    const y = low<=high ? (low+high)/2 : Math.min(viewH-68,Math.max(45,box.bottom+25));
+    forward.style.top = backward.style.top = Math.round(y)+'px';
+  }
+  positionWindows();
+  addEventListener('resize',positionWindows,{passive:true});
+
+  // Lay out actual letter-sized glyphs on the reverse of the sheet.
+  // Word-wrap before painting, keeping the letter unbroken and readable.
+  function paintVerso() {
+    textureD=2;
+    texture.width=Math.ceil(W*textureD); texture.height=Math.ceil(H*textureD);
+    ink.setTransform(textureD,0,0,textureD,0,0);
+    ink.fillStyle='#10100f';ink.fillRect(0,0,W,H);
+    const marginX=Math.max(16,W*.052);
+    const marginY=Math.max(24,H*.045);
+    const avail=W-2*marginX, vertical=H-2*marginY;
+    const advance = (c,size) => c===' '?size*.29:(forms[c.toUpperCase()]?size*96/195:size*.30);
+    const measure=(line,size)=>[...line].reduce((sum,c)=>sum+advance(c,size),0);
+    function layout(size) {
+      const rows=[];let y=0;
+      for (let i=0;i<letter.length;i++) {
+        const words=letter[i].split(' ');let line='';
+        for (const word of words) {
+          const next=line?line+' '+word:word;
+          if (line && measure(next,size)>avail) {rows.push({line,y,heading:i===0});y+=size*1.13;line=word;}
+          else line=next;
+        }
+        if(line){rows.push({line,y,heading:i===0});y+=size*1.13;}
+        y+=size*(i===0||i===14?.12:.29);
+      }
+      return {rows,height:y};
+    }
+    let size=Math.min(19,W*.041), laid=layout(size);
+    while(laid.height>vertical && size>5){size-=.2;laid=layout(size);}
+    const yStart=marginY+Math.max(0,(vertical-laid.height)/2);
+    for(const row of laid.rows) {
+      let x=marginX+(row.heading?Math.max(0,(avail-measure(row.line,size))/2):0);
+      const y=yStart+row.y;
+      for (const ch of row.line) {
+        const glyph=forms[ch.toUpperCase()];
+        if(glyph) {
+          ink.save();ink.translate(x,y);ink.scale(size/195,size/195);
+          ink.strokeStyle='#e7e0ce';ink.lineWidth=8.3;ink.lineCap='round';ink.lineJoin='round';
+          ink.stroke(glyph.path);ink.fillStyle='#e7e0ce';
+          for(const [gx,gy] of glyph.dots){ink.beginPath();ink.arc(gx,gy,4.2,0,Math.PI*2);ink.fill();}
+          ink.restore();
+        } else if(ch!==' ') {
+          ink.fillStyle='#e7e0ce';ink.font=size*.55+'px Georgia,serif';
+          ink.fillText(ch,x+size*.02,y+size*.76);
+        }
+        x+=advance(ch,size);
+      }
+    }
+  }
+  function sizeSheet() {
+    const r=sheet.getBoundingClientRect();
+    W=Math.max(1,r.width);H=Math.max(1,r.height);
+    D=Math.min(2,window.devicePixelRatio||1);
+    const width=Math.ceil(W*D),height=Math.ceil(H*D);
+    if(sheet.width!==width||sheet.height!==height||!texture.width) {
+      sheet.width=width;sheet.height=height;paintVerso();
+    }
+  }
+  function draw(progress) {
+    p=clamp(progress);
+    const fold=W*(1-Math.pow(p,3.4));
+    const width=W*.91*Math.pow(Math.sin(Math.PI*p),.93);
+    const left=fold-width;
+    const angle=slant*Math.sin(Math.PI*p);
+    // The revealed page lives under the turning sheet; the edge cuts the real
+    // peephole page, so the centered bunny cannot drift with the paper.
+    peep.style.clipPath='polygon('+Math.max(0,fold-angle*.5)+'px 0,100% 0,100% 100%,'+
+      Math.max(0,fold+angle*.5)+'px 100%)';
+    ctx.setTransform(D,0,0,D,0,0);ctx.clearRect(0,0,W,H);
+    if(width<.4)return;
+
+    // Project the printed reverse onto a flexible cylindrical surface.
+    // Each vertical strip uses the same ink texture; curvature changes both
+    // spacing and perspective, never the contents of the letter.
+    const bend=Math.sin(Math.PI*p);
+    const steps=Math.max(20,Math.min(48,Math.ceil(width/8)));
+    const project=u=> {
+      const wave=Math.sin(Math.PI*u);
+      const x=left+width*(u+.075*Math.sin(Math.PI*u));
+      const lean=angle*(.40+.60*u);
+      const top=-H*.027*bend*wave-lean*.5;
+      const bottom=H+H*.027*bend*wave+lean*.5;
+      return {x,top,bottom,lean};
+    };
+    // Soft contact shadow beneath the moving page and a narrow rounded crease.
+    ctx.save();
+    ctx.beginPath();ctx.moveTo(fold-angle*.5,0);ctx.lineTo(fold+angle*.5,H);
+    ctx.lineTo(fold+angle*.5+24,H);ctx.lineTo(fold-angle*.5+24,0);ctx.closePath();
+    const shadow=ctx.createLinearGradient(fold-8,0,fold+24,0);
+    shadow.addColorStop(0,'rgba(0,0,0,.68)');shadow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=shadow;ctx.fill();ctx.restore();
+    for(let i=0;i<steps;i++) {
+      const u=i/steps,v=(i+1)/steps;
+      const a=project(u), b=project(v);
+      const sw=texture.width/steps;
+      const dw=b.x-a.x;
+      // A tiny overlap prevents seams at fractional device pixels.
+      // Draw directly into the strip's affine projection; no per-strip
+      // clipping buffers, so mobile Safari can keep the turn responsive.
+      ctx.setTransform(D,0,D*a.lean/(a.bottom-a.top),D,D*(a.x-a.lean*.5),D*a.top);
+      ctx.drawImage(texture,u*texture.width,0,sw,texture.height,-.6,0,dw+1.2,a.bottom-a.top);
+      const shade=.04+.28*Math.pow(u,8)+.42*Math.pow(1-u,12);
+      ctx.fillStyle='rgba(0,0,0,'+shade+')';
+      ctx.fillRect(-1,0,dw+2,a.bottom-a.top);
+      const light=.10*Math.exp(-Math.pow((u-.83)/.095,2));
+      if(light>.005){ctx.fillStyle='rgba(210,208,192,'+light+')';ctx.fillRect(-1,0,dw+2,a.bottom-a.top);}
+    }
+    ctx.setTransform(D,0,0,D,0,0);
+    // Delicate reflected light, not a white sheet or a neon stroke.
+    const a=project(0);
+    ctx.beginPath();ctx.moveTo(a.x-a.lean*.5,a.top);ctx.lineTo(a.x+a.lean*.5,a.bottom);
+    ctx.strokeStyle='rgba(161,157,147,'+(.32*bend)+')';ctx.lineWidth=.75;ctx.stroke();
+  }
+
+  function finish(open) {
+    p=open?1:0;settling=false;gesture=null;
+    cancelAnimationFrame(frame);frame=0;
+    sheet.hidden=true;peep.style.removeProperty('clip-path');
+    peep.classList.remove('c17-book-turning');
+    peep.hidden=!open;
+    root.classList.remove('c17-book-active');
+  }
+  function settle(open) {
+    if(frame)cancelAnimationFrame(frame);
+    settling=true;gesture=null;
+    const from=p,to=open?1:0,start=performance.now(),distance=Math.abs(to-from);
+    const duration=160+distance*380;
+    const initialSlant=slant;
+    const step=now=>{
+      const t=clamp((now-start)/duration);
+      const eased=1-Math.pow(1-t,3);
+      slant=initialSlant*(1-eased);draw(from+(to-from)*eased);
+      if(t<1)frame=requestAnimationFrame(step);else finish(open);
+    };
+    frame=requestAnimationFrame(step);
+  }
+  function canStart(reverse) {
+    return home.classList.contains('open') &&
+      !root.classList.contains('c17-trust-transition') && !root.classList.contains('c17-drawing-open') &&
+      glob.hidden && !home.classList.contains('c17-pass-active') &&
+      (reverse?!peep.hidden:peep.hidden) &&
+      (document.getElementById('goldenRoachOverlay')?.hidden!==false);
+  }
+  function begin(e,reverse) {
+    if(settling||gesture||!e.isPrimary||e.button!==0||!canStart(reverse))return;
+    gesture={id:e.pointerId,reverse,x:e.clientX,y:e.clientY,origin:reverse?1:0,
+      lastX:e.clientX,lastT:performance.now(),velocity:0,started:false};
+    e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();
+  }
+  function move(e) {
+    const g=gesture;if(!g||g.id!==e.pointerId)return;
+    const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    if(!g.started) {
+      if(Math.abs(dx)<8)return;
+      if(Math.abs(dx)<Math.abs(dy)*1.18 || (g.reverse?dx<0:dx>0)) {gesture=null;return;}
+      g.started=true;
+      sheet.hidden=false;sizeSheet();peep.hidden=false;
+      peep.classList.add('c17-book-turning');root.classList.add('c17-book-active');
+      p=g.origin;draw(p);
+    }
+    const now=performance.now();
+    g.velocity=(g.lastX-e.clientX)/Math.max(1,now-g.lastT);
+    g.lastX=e.clientX;g.lastT=now;
+    // A hold is a literal stop; no idle animation advances the page.
+    slant=clamp(dy*.55,-W*.14,W*.14);
+    draw(g.origin-dx/(W*.58));
+    e.preventDefault();
+  }
+  function end(e,cancelled=false) {
+    const g=gesture;if(!g||g.id!==e.pointerId)return;
+    if(!g.started){gesture=null;return;}
+    const speed=performance.now()-g.lastT<95?g.velocity:0;
+    const complete=cancelled?g.reverse:
+      g.reverse?!(p<.52||speed<-.75):p>.48||speed>.75;
+    settle(complete);
+  }
+  for(const [area,reverse] of [[forward,false],[backward,true]]) {
+    area.addEventListener('pointerdown',e=>begin(e,reverse));
+    area.addEventListener('pointermove',move);
+    area.addEventListener('pointerup',end);
+    area.addEventListener('pointercancel',e=>end(e,true));
+    area.addEventListener('lostpointercapture',e=>{if(gesture?.id===e.pointerId)end(e,true);});
+  }
+  // Recalculate only when the Station is actually laid out, including after
+  // its original animated arrival. No permanent visual change.
+  if(typeof ResizeObserver!=='undefined') {
+    const ro=new ResizeObserver(positionWindows);ro.observe(nodes);ro.observe(home);
+  }
+  home.addEventListener('animationend',positionWindows);
+  addEventListener('resize',()=>{if(gesture||settling)finish(gesture?.reverse??p>=.5);},{passive:true});
+  addEventListener('blur',()=>{if(gesture||settling)finish(gesture?.reverse??p>=.5);});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&(gesture?.started||settling)){e.preventDefault();e.stopImmediatePropagation();finish(gesture?.reverse??p>=.5);}
+  },true);
+})(home,peep,glob);
+
 
 // Sacred Glob R5 — winners registry. Add only verified awards here, newest first.
 // Each entry is {strain: '...', brand: '...'}; no fabricated winners.
