@@ -15085,47 +15085,20 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 #c17DrawingWall.c17-infinity-active .c17-wall-controls:focus-within,
 #c17DrawingWall.c17-infinity-active .c17-wall-close:focus-visible {opacity:1;}
 
-/* Jewel R1 — isolated Station additions */
-#home .c17-jewel-button{position:relative;width:44px;height:44px;padding:0;border:0;background:transparent;pointer-events:auto;flex:none}
-#home .c17-jewel-button img{position:absolute;left:50%;top:50%;width:40px;height:40px;max-width:none;max-height:none;transform:translate(-50%,-50%);object-fit:contain;display:block;pointer-events:none}
-#c17PeepPage[hidden],#c17JewelPage[hidden]{display:none!important}
+/* Sacred Glob R1 — isolated Station additions */
+#home .c17-glob-button{position:relative;width:44px;height:44px;padding:0;border:0;background:transparent;pointer-events:auto;flex:none}
+#home .c17-glob-button img{position:absolute;left:50%;top:50%;width:40px;height:40px;max-width:none;max-height:none;transform:translate(-50%,-50%);object-fit:contain;display:block;pointer-events:none}
+#c17PeepPage[hidden],#c17GlobPage[hidden]{display:none!important}
 #c17PeepPage{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#000;touch-action:pan-y}
 #c17PeepPage .survivor-chalk{position:relative!important;inset:auto!important;transform:none!important;width:64px!important;height:64px!important;margin:0!important;padding:0;border:0;background:none;opacity:1!important;visibility:visible!important;animation:none!important;pointer-events:auto}
 #c17PeepPage .survivor-chalk img{width:100%;height:100%;object-fit:contain;display:block}
-#c17JewelPage{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center}
-#c17JewelBack{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;z-index:2;background:none;border:0;color:#d9bc76;font-size:42px;line-height:1;cursor:pointer}
-.c17-jewel-art{position:relative;width:min(90vw,44vh);aspect-ratio:1/2;max-height:88vh}
-.c17-jewel-art>img{width:100%;height:100%;display:block;object-fit:contain}
+#c17GlobPage{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center}
+#c17GlobBack{position:absolute;top:max(12px,env(safe-area-inset-top));left:16px;z-index:2;background:none;border:0;color:#d9bc76;font-size:42px;line-height:1;cursor:pointer}
+.c17-glob-art{position:relative;width:min(90vw,44vh);aspect-ratio:1/2;max-height:88vh}
+.c17-glob-art>img{width:100%;height:100%;display:block;object-fit:contain}
 
-/* Jewel R2 — asset and presentation correction */
-/* Jewel R4 approved PNG: keep its native champagne-gold palette. */
-#home .c17-jewel-button img{filter:none;opacity:1;}
-#c17JewelPage .c17-jewel-art{width:min(90vw,42dvh);height:auto;aspect-ratio:1/2;max-height:84dvh;border:0;outline:0;}
-#c17JewelPage .c17-jewel-art>img{border:0;outline:0;box-shadow:none;}
-
-/* Jewel R5 — exact sphere geometry, refracted energy under the original glass */
-#c17JewelPupil {
-  position:absolute; left:49.60541%; top:8.85006%; width:27.95941%;
-  aspect-ratio:1; height:auto; min-width:0; min-height:0;
-  transform:translate(-50%,-50%);
-  display:block; margin:0; padding:0; border:0; border-radius:50%;
-  background:transparent; box-shadow:none; overflow:hidden;
-  clip-path:circle(50%); mix-blend-mode:screen;
-  cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent;
-  -webkit-appearance:none; appearance:none;
-}
-#c17JewelPupil:focus-visible {outline:none; box-shadow:inset 0 0 0 1px #ffd2f080;}
-#c17JewelPupil .c17-jewel-field {
-  position:absolute; inset:0; width:100%; height:100%; max-width:none;
-  display:none; pointer-events:none; border:0; background:transparent;
-}
-#c17JewelPupil.c17-vital .c17-jewel-field {display:block;}
-#c17JewelPupil.c17-vital .c17-jewel-eye {display:none;}
-/* Keep the approved static eye only as a contained fallback if Canvas is unsupported. */
-#c17JewelPupil .c17-jewel-eye {
-  position:absolute; left:50%; top:46%; display:block; width:57%;
-  height:auto; max-width:none; margin:0; padding:0;
-  transform:translate(-50%,-50%);
-  border:0; background:transparent; box-shadow:none; pointer-events:none;
-  object-fit:contain; opacity:.88; user-select:none; -webkit-user-select:none;
-}
+/* Sacred Glob — asset and presentation correction */
+/* Approved Station emblem: keep its native champagne-gold palette. */
+#home .c17-glob-button img{filter:none;opacity:1;}
+#c17GlobPage .c17-glob-art{width:min(90vw,42dvh);height:auto;aspect-ratio:1/2;max-height:84dvh;border:0;outline:0;}
+#c17GlobPage .c17-glob-art>img{border:0;outline:0;box-shadow:none;}
