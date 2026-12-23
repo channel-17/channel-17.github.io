@@ -6553,7 +6553,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
 (()=>{const home=document.getElementById('home'), peep=document.getElementById('c17PeepPage'), glob=document.getElementById('c17GlobPage'), button=document.getElementById('c17GlobButton');if(!home||!peep||!glob||!button)return;
 let start=null;home.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button,a,input,textarea,form')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});home.addEventListener('touchcancel',()=>{start=null;});home.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5)return;if(dx<0&&peep.hidden){peep.hidden=false;}else if(dx>0&&!peep.hidden){peep.hidden=true;}},{passive:true});
 
-// Sacred Glob R4 — winners registry. Add only verified awards here, newest first.
+// Sacred Glob R5 — winners registry. Add only verified awards here, newest first.
 // Each entry is {strain: '...', brand: '...'}; no fabricated winners.
 const C17_GLOB_WINNERS = [{strain:'Night Terror OG',brand:'Roots Refined'}];
 const art=glob.querySelector('.c17-glob-art');
@@ -6567,7 +6567,9 @@ const heading=document.getElementById('c17GlobWinnersHeading');
 const roster=document.getElementById('c17GlobRoster');
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
 let stage='closed',frame=0,startAt=0,lastPaint=0,W=0,H=0,clouds=[],jets=[],sources=[];
-const FILL_MS=1900,VENT_MS=2800;
+// Deliberate ceremonial pacing: the jets themselves retain their pressure,
+// while the atmospheric buildup and exhaust have time to breathe.
+const FILL_MS=4000,VENT_MS=5000;
 let scene=null,ctx=null;
 try{ctx=canvas.getContext('2d',{alpha:true});}catch(_){}
 const tau=Math.PI*2,clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
@@ -6629,7 +6631,7 @@ function initializeClouds(){
   // Independent seeds and slightly fanned angles make the three jets distinct
   // at the mouth; they broaden, roll and mingle instead of leaving hard lines.
   jets=[];
-  for(let j=0;j<3;j++)for(let i=0;i<62;i++){
+  for(let j=0;j<3;j++)for(let i=0;i<132;i++){
     jets.push({nozzle:j,birth:i*.017+j*.003,phase:rand()*tau,
       speed:.82+rand()*.36,spread:(rand()-.5)*.28,spin:(rand()-.5)*1.5,
       tex:[2,4,5,7,8,9][Math.floor(rand()*6)],alpha:.65+rand()*.30});
@@ -6669,7 +6671,7 @@ function drawField(t,p){
     }
   }
   // Ease the thickened cloud to a fully opaque, readable vapor field.
-  const cover=ease((p-.70)/.30);
+  const cover=ease((p-.69)/.31);
   if(cover>0){
     const g=ctx.createLinearGradient(0,0,0,H);
     g.addColorStop(0,fogColor(0,cover));g.addColorStop(1,fogColor(1,cover));
@@ -6681,13 +6683,14 @@ function drawField(t,p){
     const d=resting(c,t),q=stage==='open'?1:ease((p-c.birth)/(1-c.birth));
     if(q<=0)continue;
     const nozzle=sources[c.nozzle],spiral=Math.sin((1-q)*Math.PI*1.7+c.phase)*m*.22*Math.sin(Math.PI*q);
-    const x=mix(nozzle.x,d.x,q)+spiral,y=mix(nozzle.y,d.y,q)-m*.12*Math.sin(Math.PI*q);
+    const curl=Math.sin(t*.92+c.phase)*m*.052*Math.sin(Math.PI*q);
+    const x=mix(nozzle.x,d.x,q)+spiral+curl,y=mix(nozzle.y,d.y,q)-m*.15*Math.sin(Math.PI*q)+curl*.5;
     puff(c,x,y,d.size*(.20+.80*q),d.rotation+Math.sin(q*Math.PI)*.6,c.alpha*ease(q*3.5));
   }
 }
 function drawJets(t,p){
   const m=Math.min(W,H),spacing=Math.max(2,(sources[2].y-sources[0].y)/2);
-  const show=1-ease((p-.43)/.42);
+  const show=1-ease((p-.33)/.38);
   if(show<=0)return;
   // The newest vapor is continuously sampled at closely spaced intervals
   // so the lips of the slits remain visibly attached to their streams.
@@ -6695,7 +6698,7 @@ function drawJets(t,p){
   function packet(c,age,weight){
     const q=age/.80,n=sources[c.nozzle];
     const dist=m*.66*(1-Math.exp(-age*2.8))*c.speed;
-    const angle=Math.PI+(1-c.nozzle)*.19+c.spread*ease(q);
+    const angle=Math.PI+(1-c.nozzle)*.19+c.spread*ease(q)+.13*Math.sin(c.phase+age*5)*ease(q);
     const x=n.x+Math.cos(angle)*dist;
     const y=n.y+Math.sin(angle)*dist-m*.26*q*q+
       Math.sin(c.phase+age*10)*m*.075*q*q;
@@ -6731,8 +6734,8 @@ function draw(t,p){
     // The X is just the switch. The *whole top edge* is the vent.
     // Lift the existing field as one gently rising mass, with a feathered
     // trailing edge. No horizontal attraction, convergence or shrinking.
-    const flow=p-.14*Math.sin(tau*p)/tau,dy=H*1.33*flow;
-    const feather=H*.23,edge=H-dy+feather*.5;
+    const flow=p-.25*Math.sin(tau*p)/tau,dy=H*1.25*flow;
+    const feather=H*.30,edge=H-dy+feather*.5;
     if(edge>0){
       const g=ctx.createLinearGradient(0,0,0,Math.max(1,edge));
       for(let i=0;i<=16;i++){
@@ -6743,13 +6746,20 @@ function draw(t,p){
       }
       ctx.fillStyle=g;ctx.fillRect(0,0,W,Math.min(H,edge));
     }
-    for(const c of clouds){
-      const d=resting(c,scene?.heldAt||FILL_MS/1000);
+    for(let i=0;i<clouds.length;i++){
+      const c=clouds[i],heldAt=scene?.heldAt||FILL_MS/1000;
+      // Keep the small turbulent movement alive throughout the exit.
+      const d=resting(c,heldAt+t*.58);
       const drift=Math.sin(c.phase+p*3)-Math.sin(c.phase);
-      const x=d.x+Math.min(W,H)*.035*drift*p;
-      const y=d.y-dy*(.94+.10*c.speed);
-      const opacity=c.alpha*(1-ease((p-.84)/.16));
-      puff(c,x,y,d.size*(1+.07*p),d.rotation+p*c.spin*.38,opacity);
+      const x=d.x+Math.min(W,H)*.045*drift*p;
+      // A few wisps lag behind the main cloud. They rise in their own lanes
+      // and thin out naturally instead of being contracted into the X.
+      const trailing=c.v>.61&&i%4===0;
+      const rise=trailing?.67+.08*c.speed:.90+.13*c.speed;
+      const curl=Math.sin(c.phase+p*5)*H*.023*Math.sin(Math.PI*p);
+      const y=d.y-dy*rise+curl;
+      const opacity=c.alpha*(1-ease((p-(trailing?.88:.79))/(trailing?.12:.21)));
+      puff(c,x,y,d.size*(1+.10*p),d.rotation+p*c.spin*.48,opacity);
     }
   }
 }
