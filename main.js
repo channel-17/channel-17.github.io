@@ -6553,9 +6553,9 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
 (()=>{const home=document.getElementById('home'), peep=document.getElementById('c17PeepPage'), glob=document.getElementById('c17GlobPage'), button=document.getElementById('c17GlobButton');if(!home||!peep||!glob||!button)return;
 let start=null;home.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button,a,input,textarea,form')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});home.addEventListener('touchcancel',()=>{start=null;});home.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5)return;if(dx<0&&peep.hidden){peep.hidden=false;}else if(dx>0&&!peep.hidden){peep.hidden=true;}},{passive:true});
 
-// Sacred Glob R3 — winners registry. Add only verified awards here, newest first.
+// Sacred Glob R4 — winners registry. Add only verified awards here, newest first.
 // Each entry is {strain: '...', brand: '...'}; no fabricated winners.
-const C17_GLOB_WINNERS = [];
+const C17_GLOB_WINNERS = [{strain:'Night Terror OG',brand:'Roots Refined'}];
 const art=glob.querySelector('.c17-glob-art');
 const grooves=document.getElementById('c17GlobGrooves');
 const back=document.getElementById('c17GlobBack');
@@ -6566,7 +6566,8 @@ const vent=document.getElementById('c17GlobVent');
 const heading=document.getElementById('c17GlobWinnersHeading');
 const roster=document.getElementById('c17GlobRoster');
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
-let stage='closed',frame=0,startAt=0,lastPaint=0,W=0,H=0,clouds=[],source={x:0,y:0},outlet={x:0,y:0};
+let stage='closed',frame=0,startAt=0,lastPaint=0,W=0,H=0,clouds=[],jets=[],sources=[];
+const FILL_MS=1900,VENT_MS=2800;
 let scene=null,ctx=null;
 try{ctx=canvas.getContext('2d',{alpha:true});}catch(_){}
 const tau=Math.PI*2,clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
@@ -6603,72 +6604,152 @@ function dimensions(){
   const r=smoke.getBoundingClientRect(),s=Math.min(1,760/Math.max(r.width||1,r.height||1));
   W=Math.max(1,Math.round(r.width*s));H=Math.max(1,Math.round(r.height*s));
   canvas.width=W;canvas.height=H;
-  const a=art.getBoundingClientRect(),v=vent.getBoundingClientRect();
-  source={x:((a.left+a.width*.50-r.left)/Math.max(1,r.width))*W,y:((a.top+a.height*.89-r.top)/Math.max(1,r.height))*H};
-  outlet={x:((v.left+v.width*.50-r.left)/Math.max(1,r.width))*W,y:((v.top+v.height*.5-r.top)/Math.max(1,r.height))*H};
+  // The artwork's three black grooves, measured in the approved 887 × 1774 PNG.
+  // Map the actual contained image to canvas pixels, not the button hit area.
+  const img=art.querySelector('img'),a=img.getBoundingClientRect();
+  const iw=img.naturalWidth||887,ih=img.naturalHeight||1774;
+  const fit=Math.min(a.width/iw,a.height/ih),aw=iw*fit,ah=ih*fit;
+  const ax=a.left+(a.width-aw)/2,ay=a.top+(a.height-ah)/2;
+  sources=[327,350,372].map(y=>({
+    x:(ax+aw*(440/887)-r.left)*W/Math.max(1,r.width),
+    y:(ay+ah*(y/1774)-r.top)*H/Math.max(1,r.height)
+  }));
 }
 function initializeClouds(){
   if(!textures&&ctx)try{textures=Array.from({length:10},(_,i)=>makePuff(6247+i*109,i%4===0?175:i%3===0?224:250));}catch(_){textures=null;}
   const rand=rng(1717);
-  // Distributed over the entire view; each cloud has individual drift and rotation.
-  clouds=Array.from({length:31},(_,i)=>({
-    u:((i%5)+.5+(rand()-.5)*.76)/5,
-    v:(Math.floor(i/5)+.5+(rand()-.5)*.8)/6.2,
-    birth:i<7?i*.027:.12+(i-7)*.018,
+  clouds=Array.from({length:36},(_,i)=>({
+    u:((i%6)+.5+(rand()-.5)*.76)/6,
+    v:(Math.floor(i/6)+.5+(rand()-.5)*.8)/6,
+    birth:.12+(i%9)*.029, nozzle:i%3,
     phase:rand()*tau,size:.48+rand()*.49,spin:(rand()-.5)*.42,
     speed:.5+rand()*.8,tex:i%10,alpha:.42+rand()*.36
   }));
+  // Each groove emits a continuous train of fast, near-white vapor packets.
+  // Independent seeds and slightly fanned angles make the three jets distinct
+  // at the mouth; they broaden, roll and mingle instead of leaving hard lines.
+  jets=[];
+  for(let j=0;j<3;j++)for(let i=0;i<62;i++){
+    jets.push({nozzle:j,birth:i*.017+j*.003,phase:rand()*tau,
+      speed:.82+rand()*.36,spread:(rand()-.5)*.28,spin:(rand()-.5)*1.5,
+      tex:[2,4,5,7,8,9][Math.floor(rand()*6)],alpha:.65+rand()*.30});
+  }
 }
-function puff(c,x,y,size,rotation,alpha){
-  if(!textures||alpha<.006||size<1)return;
+function puff(c,x,y,size,rotation,alpha,stretch=1,squash=1){
+  if(!textures||alpha<.006||size<.6)return;
   ctx.save();ctx.globalAlpha=clamp(alpha);ctx.translate(x,y);ctx.rotate(rotation);
-  ctx.drawImage(textures[c.tex],-size*.5,-size*.5,size,size);ctx.restore();
+  ctx.drawImage(textures[c.tex],-size*stretch*.5,-size*squash*.5,size*stretch,size*squash);ctx.restore();
 }
 function resting(c,t){
   const m=Math.min(W,H),size=Math.max(m*.8,Math.max(W,H)*.30)*c.size;
   return {x:W*c.u+m*.10*Math.sin(c.phase+t*.26*c.speed),y:H*c.v+m*.085*Math.cos(c.phase+t*.21*c.speed),size,rotation:c.phase+t*c.spin*.18};
 }
+function fogColor(y,alpha){
+  const light=Math.round(mix(247,232,clamp(y)));
+  return 'rgba('+light+','+light+','+Math.max(0,light-2)+','+clamp(alpha)+')';
+}
+function drawField(t,p){
+  const origin=sources[1];
+  const m=Math.min(W,H);
+  // Broad overlapping turbulent lobes follow the pressurized plumes.
+  // Their soft edges prevent a single circular glow or a bottom-screen wipe.
+  const front=ease((p-.23)/.77);
+  if(front>0){
+    for(let i=0;i<5;i++){
+      const phase=i*tau/5;
+      const x=origin.x-m*.22*(1-front)+Math.cos(phase)*m*.36*front;
+      const y=origin.y+Math.sin(phase)*H*.28*front+H*.14*front;
+      const r=Math.max(1,Math.max(W,H)*(.18+.62*front)*ease(front*1.9));
+      const alpha=ease(front*1.65)*.72;
+      const g=ctx.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,fogColor(.25,alpha));
+      g.addColorStop(.35,fogColor(.45,alpha*.81));
+      g.addColorStop(1,fogColor(.7,0));
+      ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    }
+  }
+  // Ease the thickened cloud to a fully opaque, readable vapor field.
+  const cover=ease((p-.70)/.30);
+  if(cover>0){
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,fogColor(0,cover));g.addColorStop(1,fogColor(1,cover));
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  }
+  // The individual rolling clouds flow from their respective grooves and
+  // fan out into independently drifting volumes.
+  for(const c of clouds){
+    const d=resting(c,t),q=stage==='open'?1:ease((p-c.birth)/(1-c.birth));
+    if(q<=0)continue;
+    const nozzle=sources[c.nozzle],spiral=Math.sin((1-q)*Math.PI*1.7+c.phase)*m*.22*Math.sin(Math.PI*q);
+    const x=mix(nozzle.x,d.x,q)+spiral,y=mix(nozzle.y,d.y,q)-m*.12*Math.sin(Math.PI*q);
+    puff(c,x,y,d.size*(.20+.80*q),d.rotation+Math.sin(q*Math.PI)*.6,c.alpha*ease(q*3.5));
+  }
+}
+function drawJets(t,p){
+  const m=Math.min(W,H),spacing=Math.max(2,(sources[2].y-sources[0].y)/2);
+  const show=1-ease((p-.43)/.42);
+  if(show<=0)return;
+  // The newest vapor is continuously sampled at closely spaced intervals
+  // so the lips of the slits remain visibly attached to their streams.
+  // Older packets then broaden, separate into eddies, and lose momentum.
+  function packet(c,age,weight){
+    const q=age/.80,n=sources[c.nozzle];
+    const dist=m*.66*(1-Math.exp(-age*2.8))*c.speed;
+    const angle=Math.PI+(1-c.nozzle)*.19+c.spread*ease(q);
+    const x=n.x+Math.cos(angle)*dist;
+    const y=n.y+Math.sin(angle)*dist-m*.26*q*q+
+      Math.sin(c.phase+age*10)*m*.075*q*q;
+    const size=spacing*(.86+q*12)+m*.14*q*q;
+    const alpha=c.alpha*show*(1-ease((q-.57)/.43))*weight;
+    puff(c,x,y,size,angle+q*c.spin,alpha,mix(2.3,1,q),mix(.76,1,q));
+  }
+  for(const c of jets){
+    const age=t-c.birth;
+    if(age<.075||age>.80)continue;
+    packet(c,age,Math.min(1,.55+(age-.075)*12));
+  }
+  for(let j=0;j<3;j++){
+    const start=j*.003,reach=Math.min(.095,Math.max(0,t-start));
+    if(reach<=0)continue;
+    for(let k=0;k<=Math.floor(reach/.005);k++){
+      const age=k*.005;
+      const c={nozzle:j,phase:j*1.8+t*8,speed:1,
+        spread:.09*Math.sin(t*14+j+age*30),spin:0,tex:[2,4,8][(k+j)%3],alpha:.72};
+      packet(c,age,1-ease((age-.06)/.035)*.72);
+    }
+  }
+
+}
 function draw(t,p){
   if(!ctx)return;
   ctx.clearRect(0,0,W,H);
   if(stage==='filling'||stage==='open'){
-    const fill=stage==='open'?1:p,base=ease((fill-.22)/.78);
-    if(base>0){
-      // Soft rising front: the lower screen fills before the top, not a uniform fade.
-      const front=H*(1.25-1.5*base),soft=H*.34,grad=ctx.createLinearGradient(0,0,0,H);
-      for(let i=0;i<=8;i++){
-        const v=i/8,a=ease((H*v-front)/soft+.5),light=Math.round(mix(247,232,v));
-        grad.addColorStop(v,'rgba('+light+','+light+','+Math.max(0,light-2)+','+a+')');
-      }
-      ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-    }
-    for(const c of clouds){
-      const d=resting(c,t),q=stage==='open'?1:ease((p-c.birth)/Math.max(.3,1-c.birth));
-      if(q<=0)continue;
-      const spiral=Math.sin((1-q)*Math.PI*1.7+c.phase)*Math.min(W,H)*.30*Math.sin(Math.PI*q);
-      const x=mix(source.x,d.x,q)+spiral,y=mix(source.y,d.y,q)-Math.min(W,H)*.18*Math.sin(Math.PI*q);
-      const size=d.size*(.24+.76*q),alpha=stage==='open'?c.alpha:c.alpha*ease(q*4);
-      puff(c,x,y,size,d.rotation+Math.sin(q*Math.PI)*.6,alpha);
-    }
+    const fill=stage==='open'?1:p;
+    drawField(t,fill);
+    if(stage==='filling')drawJets(t,fill);
   }else if(stage==='venting'){
-    // Clear from the bottom and sides as the smoke contracts towards the actual ×.
-    // The opaque cloud sheet shrinks upwards first; turbulent wisps chase it.
-    const fade=1-ease(p/.87);
-    if(fade>0){
-      const cut=H*(1-ease(p));
-      const grad=ctx.createLinearGradient(0,0,0,Math.max(1,cut+H*.24));
-      grad.addColorStop(0,'rgba(240,240,238,'+fade+')');
-      grad.addColorStop(clamp(cut/(cut+H*.24),.01,.99),'rgba(232,233,231,'+fade*.90+')');
-      grad.addColorStop(1,'rgba(232,233,231,0)');
-      ctx.fillStyle=grad;ctx.fillRect(0,0,W,cut+H*.24);
+    // The X is just the switch. The *whole top edge* is the vent.
+    // Lift the existing field as one gently rising mass, with a feathered
+    // trailing edge. No horizontal attraction, convergence or shrinking.
+    const flow=p-.14*Math.sin(tau*p)/tau,dy=H*1.33*flow;
+    const feather=H*.23,edge=H-dy+feather*.5;
+    if(edge>0){
+      const g=ctx.createLinearGradient(0,0,0,Math.max(1,edge));
+      for(let i=0;i<=16;i++){
+        const f=i/16,y=f*edge,opacity=1-ease((y-(edge-feather))/feather);
+        // Start on the identical held field; feather only its retreating edge.
+        const a=mix(1,opacity,ease(p/.10));
+        g.addColorStop(f,fogColor((y+dy)/H,a));
+      }
+      ctx.fillStyle=g;ctx.fillRect(0,0,W,Math.min(H,edge));
     }
     for(const c of clouds){
-      const d=resting(c,Math.max(0,(scene?.heldAt||0)));
-      const delay=(1-c.v)*.15,q=ease((p-delay)/(1-delay));
-      const bend=Math.sin(Math.PI*q)*Math.min(W,H)*(.11+.08*Math.sin(c.phase));
-      const x=mix(d.x,outlet.x,q)+bend*Math.cos(c.phase),y=mix(d.y,outlet.y,q)+bend*.40;
-      const alpha=c.alpha*(1-ease((q-.70)/.30));
-      puff(c,x,y,d.size*Math.max(.035,1-q*.96),d.rotation+q*1.7*c.spin,alpha);
+      const d=resting(c,scene?.heldAt||FILL_MS/1000);
+      const drift=Math.sin(c.phase+p*3)-Math.sin(c.phase);
+      const x=d.x+Math.min(W,H)*.035*drift*p;
+      const y=d.y-dy*(.94+.10*c.speed);
+      const opacity=c.alpha*(1-ease((p-.84)/.16));
+      puff(c,x,y,d.size*(1+.07*p),d.rotation+p*c.spin*.38,opacity);
     }
   }
 }
@@ -6697,15 +6778,15 @@ function tick(now){
   if(now-lastPaint>=interval||!lastPaint){
     lastPaint=now;
     if(stage==='filling'){
-      const p=clamp(elapsed/1900);draw(t,p);
+      const p=clamp(elapsed/FILL_MS);draw(t,p);
       if(p>=1){
         stage='open';scene.heldAt=t;startAt=now;smoke.classList.add('c17-glob-smoke-open');
         winners.inert=false;winners.removeAttribute('aria-hidden');vent.focus({preventScroll:true});
       }
     }else if(stage==='open'){
-      scene.heldAt=t+1.9;draw(scene.heldAt,1);
+      scene.heldAt=t+FILL_MS/1000;draw(scene.heldAt,1);
     }else if(stage==='venting'){
-      const p=clamp(elapsed/1450);draw(t,p);
+      const p=clamp(elapsed/VENT_MS);draw(t,p);
       if(p>=1){resetSmoke(true);return;}
     }
   }
@@ -6715,7 +6796,7 @@ function run(){stopFrame();startAt=0;frame=requestAnimationFrame(tick);}
 function showWinners(){
   if(stage!=='closed'||glob.hidden)return;
   populateRoster();
-  stage='filling';scene={heldAt:1.9};smoke.hidden=false;smoke.className='c17-glob-smoke';
+  stage='filling';scene={heldAt:FILL_MS/1000};smoke.hidden=false;smoke.className='c17-glob-smoke';
   grooves.setAttribute('aria-expanded','true');art.inert=true;back.inert=true;
   winners.inert=true;winners.setAttribute('aria-hidden','true');
   dimensions();
@@ -6733,7 +6814,7 @@ function ventWinners(){
 }
 grooves.addEventListener('click',showWinners);
 vent.addEventListener('click',ventWinners);
-window.addEventListener('resize',()=>{if(stage!=='closed'){dimensions();if(stage==='open'&&ctx&&!reduce.matches)draw(scene?.heldAt||1.9,1);}});
+window.addEventListener('resize',()=>{if(stage!=='closed'){dimensions();if(stage==='open'&&ctx&&!reduce.matches)draw(scene?.heldAt||FILL_MS/1000,1);}});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){stopFrame();return;}
   if(stage==='venting'){resetSmoke(true);return;}
