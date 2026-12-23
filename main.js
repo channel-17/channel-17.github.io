@@ -6553,9 +6553,208 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
 (()=>{const home=document.getElementById('home'), peep=document.getElementById('c17PeepPage'), glob=document.getElementById('c17GlobPage'), button=document.getElementById('c17GlobButton');if(!home||!peep||!glob||!button)return;
 let start=null;home.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button,a,input,textarea,form')?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;},{passive:true});home.addEventListener('touchcancel',()=>{start=null;});home.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.5)return;if(dx<0&&peep.hidden){peep.hidden=false;}else if(dx>0&&!peep.hidden){peep.hidden=true;}},{passive:true});
 
-// Sacred Glob R1 — static approved trophy artwork. Winners entrance reserved for a later pass.
+// Sacred Glob R3 — winners registry. Add only verified awards here, newest first.
+// Each entry is {strain: '...', brand: '...'}; no fabricated winners.
+const C17_GLOB_WINNERS = [];
+const art=glob.querySelector('.c17-glob-art');
+const grooves=document.getElementById('c17GlobGrooves');
+const back=document.getElementById('c17GlobBack');
+const smoke=document.getElementById('c17GlobSmoke');
+const canvas=document.getElementById('c17GlobVapor');
+const winners=document.getElementById('c17GlobWinners');
+const vent=document.getElementById('c17GlobVent');
+const heading=document.getElementById('c17GlobWinnersHeading');
+const roster=document.getElementById('c17GlobRoster');
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+let stage='closed',frame=0,startAt=0,lastPaint=0,W=0,H=0,clouds=[],source={x:0,y:0},outlet={x:0,y:0};
+let scene=null,ctx=null;
+try{ctx=canvas.getContext('2d',{alpha:true});}catch(_){}
+const tau=Math.PI*2,clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
+const ease=n=>{n=clamp(n);return n*n*(3-2*n);};
+const mix=(a,b,t)=>a+(b-a)*t;
+function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
+// A small set of reusable, organic, feather-edged volumetric smoke textures.
+// Generated once, never read back per animation frame. Canvas stays transparent
+// until the vapor reaches full-screen opacity.
+function makePuff(seed,tone){
+  const size=148,tex=document.createElement('canvas');tex.width=tex.height=size;
+  const g=tex.getContext('2d');if(!g)return tex;
+  const rand=rng(seed),grids=[5,9,17,33].map(n=>({n,vals:Float32Array.from({length:n*n},()=>rand())}));
+  function noise(grid,u,v){
+    const n=grid.n,x=clamp(u,0,.99999)*(n-1),y=clamp(v,0,.99999)*(n-1),ix=Math.floor(x),iy=Math.floor(y),fx=ease(x-ix),fy=ease(y-iy);
+    const i=iy*n+ix;return mix(mix(grid.vals[i],grid.vals[i+1],fx),mix(grid.vals[i+n],grid.vals[i+n+1],fx),fy);
+  }
+  const im=g.createImageData(size,size);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    let u=(x+.5)/size,v=(y+.5)/size,dx=u*2-1,dy=v*2-1;
+    const r=Math.hypot(dx,dy),angle=Math.atan2(dy,dx),b=noise(grids[0],u,v);
+    const warp=.12*Math.sin(angle*3+seed)+.08*Math.cos(angle*5-seed)+.12*(b-.5);
+    const envelope=ease((1-r+warp)/.58)*ease((1-Math.max(Math.abs(dx),Math.abs(dy)))/.14);
+    const f=b*.49+noise(grids[1],u,v)*.29+noise(grids[2],u,v)*.16+noise(grids[3],u,v)*.06;
+    const density=ease((f-.18)/.53),vein=Math.abs(f-.51);
+    const light=clamp(tone+26*(f-.5)+8*(1-vein),0,255);
+    const i=(y*size+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=light;
+    im.data[i+3]=Math.round(255*envelope*density*.95);
+  }
+  g.putImageData(im,0,0);return tex;
+}
+let textures=null;
+function dimensions(){
+  const r=smoke.getBoundingClientRect(),s=Math.min(1,760/Math.max(r.width||1,r.height||1));
+  W=Math.max(1,Math.round(r.width*s));H=Math.max(1,Math.round(r.height*s));
+  canvas.width=W;canvas.height=H;
+  const a=art.getBoundingClientRect(),v=vent.getBoundingClientRect();
+  source={x:((a.left+a.width*.50-r.left)/Math.max(1,r.width))*W,y:((a.top+a.height*.89-r.top)/Math.max(1,r.height))*H};
+  outlet={x:((v.left+v.width*.50-r.left)/Math.max(1,r.width))*W,y:((v.top+v.height*.5-r.top)/Math.max(1,r.height))*H};
+}
+function initializeClouds(){
+  if(!textures&&ctx)try{textures=Array.from({length:10},(_,i)=>makePuff(6247+i*109,i%4===0?175:i%3===0?224:250));}catch(_){textures=null;}
+  const rand=rng(1717);
+  // Distributed over the entire view; each cloud has individual drift and rotation.
+  clouds=Array.from({length:31},(_,i)=>({
+    u:((i%5)+.5+(rand()-.5)*.76)/5,
+    v:(Math.floor(i/5)+.5+(rand()-.5)*.8)/6.2,
+    birth:i<7?i*.027:.12+(i-7)*.018,
+    phase:rand()*tau,size:.48+rand()*.49,spin:(rand()-.5)*.42,
+    speed:.5+rand()*.8,tex:i%10,alpha:.42+rand()*.36
+  }));
+}
+function puff(c,x,y,size,rotation,alpha){
+  if(!textures||alpha<.006||size<1)return;
+  ctx.save();ctx.globalAlpha=clamp(alpha);ctx.translate(x,y);ctx.rotate(rotation);
+  ctx.drawImage(textures[c.tex],-size*.5,-size*.5,size,size);ctx.restore();
+}
+function resting(c,t){
+  const m=Math.min(W,H),size=Math.max(m*.8,Math.max(W,H)*.30)*c.size;
+  return {x:W*c.u+m*.10*Math.sin(c.phase+t*.26*c.speed),y:H*c.v+m*.085*Math.cos(c.phase+t*.21*c.speed),size,rotation:c.phase+t*c.spin*.18};
+}
+function draw(t,p){
+  if(!ctx)return;
+  ctx.clearRect(0,0,W,H);
+  if(stage==='filling'||stage==='open'){
+    const fill=stage==='open'?1:p,base=ease((fill-.22)/.78);
+    if(base>0){
+      // Soft rising front: the lower screen fills before the top, not a uniform fade.
+      const front=H*(1.25-1.5*base),soft=H*.34,grad=ctx.createLinearGradient(0,0,0,H);
+      for(let i=0;i<=8;i++){
+        const v=i/8,a=ease((H*v-front)/soft+.5),light=Math.round(mix(247,232,v));
+        grad.addColorStop(v,'rgba('+light+','+light+','+Math.max(0,light-2)+','+a+')');
+      }
+      ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+    }
+    for(const c of clouds){
+      const d=resting(c,t),q=stage==='open'?1:ease((p-c.birth)/Math.max(.3,1-c.birth));
+      if(q<=0)continue;
+      const spiral=Math.sin((1-q)*Math.PI*1.7+c.phase)*Math.min(W,H)*.30*Math.sin(Math.PI*q);
+      const x=mix(source.x,d.x,q)+spiral,y=mix(source.y,d.y,q)-Math.min(W,H)*.18*Math.sin(Math.PI*q);
+      const size=d.size*(.24+.76*q),alpha=stage==='open'?c.alpha:c.alpha*ease(q*4);
+      puff(c,x,y,size,d.rotation+Math.sin(q*Math.PI)*.6,alpha);
+    }
+  }else if(stage==='venting'){
+    // Clear from the bottom and sides as the smoke contracts towards the actual ×.
+    // The opaque cloud sheet shrinks upwards first; turbulent wisps chase it.
+    const fade=1-ease(p/.87);
+    if(fade>0){
+      const cut=H*(1-ease(p));
+      const grad=ctx.createLinearGradient(0,0,0,Math.max(1,cut+H*.24));
+      grad.addColorStop(0,'rgba(240,240,238,'+fade+')');
+      grad.addColorStop(clamp(cut/(cut+H*.24),.01,.99),'rgba(232,233,231,'+fade*.90+')');
+      grad.addColorStop(1,'rgba(232,233,231,0)');
+      ctx.fillStyle=grad;ctx.fillRect(0,0,W,cut+H*.24);
+    }
+    for(const c of clouds){
+      const d=resting(c,Math.max(0,(scene?.heldAt||0)));
+      const delay=(1-c.v)*.15,q=ease((p-delay)/(1-delay));
+      const bend=Math.sin(Math.PI*q)*Math.min(W,H)*(.11+.08*Math.sin(c.phase));
+      const x=mix(d.x,outlet.x,q)+bend*Math.cos(c.phase),y=mix(d.y,outlet.y,q)+bend*.40;
+      const alpha=c.alpha*(1-ease((q-.70)/.30));
+      puff(c,x,y,d.size*Math.max(.035,1-q*.96),d.rotation+q*1.7*c.spin,alpha);
+    }
+  }
+}
+function populateRoster(){
+  roster.replaceChildren();
+  if(!C17_GLOB_WINNERS.length){
+    const empty=document.createElement('li');empty.className='c17-glob-empty';empty.textContent='No winners yet.';roster.append(empty);return;
+  }
+  for(const row of C17_GLOB_WINNERS){
+    const item=document.createElement('li'),strain=document.createElement('strong'),brand=document.createElement('span');
+    strain.textContent=row.strain;brand.textContent=row.brand;item.append(strain,brand);roster.append(item);
+  }
+}
+function stopFrame(){if(frame)cancelAnimationFrame(frame);frame=0;lastPaint=0;}
+function resetSmoke(restoreFocus=false){
+  stopFrame();stage='closed';scene=null;smoke.hidden=true;smoke.className='c17-glob-smoke';
+  winners.inert=true;winners.setAttribute('aria-hidden','true');grooves.setAttribute('aria-expanded','false');
+  art.inert=false;back.inert=false;
+  if(ctx)ctx.clearRect(0,0,W,H);
+  if(restoreFocus&&!glob.hidden)grooves.focus({preventScroll:true});
+}
+function tick(now){
+  frame=0;if(stage==='closed'||document.hidden)return;
+  if(!startAt)startAt=now;
+  const elapsed=now-startAt,t=elapsed/1000,interval=stage==='open'?45:33;
+  if(now-lastPaint>=interval||!lastPaint){
+    lastPaint=now;
+    if(stage==='filling'){
+      const p=clamp(elapsed/1900);draw(t,p);
+      if(p>=1){
+        stage='open';scene.heldAt=t;startAt=now;smoke.classList.add('c17-glob-smoke-open');
+        winners.inert=false;winners.removeAttribute('aria-hidden');vent.focus({preventScroll:true});
+      }
+    }else if(stage==='open'){
+      scene.heldAt=t+1.9;draw(scene.heldAt,1);
+    }else if(stage==='venting'){
+      const p=clamp(elapsed/1450);draw(t,p);
+      if(p>=1){resetSmoke(true);return;}
+    }
+  }
+  if(stage!=='closed'&&ctx&&!reduce.matches)frame=requestAnimationFrame(tick);
+}
+function run(){stopFrame();startAt=0;frame=requestAnimationFrame(tick);}
+function showWinners(){
+  if(stage!=='closed'||glob.hidden)return;
+  populateRoster();
+  stage='filling';scene={heldAt:1.9};smoke.hidden=false;smoke.className='c17-glob-smoke';
+  grooves.setAttribute('aria-expanded','true');art.inert=true;back.inert=true;
+  winners.inert=true;winners.setAttribute('aria-hidden','true');
+  dimensions();
+  if(!ctx||reduce.matches){
+    stage='open';smoke.classList.add('c17-glob-smoke-instant','c17-glob-smoke-open');
+    winners.inert=false;winners.removeAttribute('aria-hidden');vent.focus({preventScroll:true});return;
+  }
+  initializeClouds();run();
+}
+function ventWinners(){
+  if(stage!=='open')return;
+  if(!ctx||reduce.matches||smoke.classList.contains('c17-glob-smoke-instant')){resetSmoke(true);return;}
+  stage='venting';smoke.classList.remove('c17-glob-smoke-open');smoke.classList.add('c17-glob-smoke-venting');
+  winners.inert=true;winners.setAttribute('aria-hidden','true');run();
+}
+grooves.addEventListener('click',showWinners);
+vent.addEventListener('click',ventWinners);
+window.addEventListener('resize',()=>{if(stage!=='closed'){dimensions();if(stage==='open'&&ctx&&!reduce.matches)draw(scene?.heldAt||1.9,1);}});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){stopFrame();return;}
+  if(stage==='venting'){resetSmoke(true);return;}
+  if(stage==='filling'){stage='open';smoke.classList.add('c17-glob-smoke-open');winners.inert=false;winners.removeAttribute('aria-hidden');}
+  if(stage==='open'&&ctx&&!reduce.matches){dimensions();run();}
+});
+reduce.addEventListener?.('change',()=>{
+  if(!reduce.matches)return;
+  if(stage==='venting')resetSmoke(true);
+  else if(stage!=='closed'){stopFrame();stage='open';smoke.classList.add('c17-glob-smoke-instant','c17-glob-smoke-open');winners.inert=false;winners.removeAttribute('aria-hidden');vent.focus({preventScroll:true});}
+});
+// Preserve the approved Station / trophy / peephole navigation.
 button.addEventListener('click',()=>{glob.hidden=false;});
-const close=()=>{glob.hidden=true;};
-document.getElementById('c17GlobBack').addEventListener('click',close);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!glob.hidden)close();else if(!peep.hidden)peep.hidden=true;}});
+const close=()=>{resetSmoke();glob.hidden=true;};
+back.addEventListener('click',close);
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(!glob.hidden){
+    if(stage==='open')ventWinners();
+    else if(stage==='filling')resetSmoke(true);
+    else if(stage==='closed')close();
+  }else if(!peep.hidden)peep.hidden=true;
+});
 document.getElementById('survivorChalk').addEventListener('click',()=>{peep.hidden=true;});})();
