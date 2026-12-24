@@ -6551,31 +6551,24 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
 
 /* Sacred Glob R1 — Station swipe and independent trophy page */
 (()=>{const home=document.getElementById('home'), peep=document.getElementById('c17PeepPage'), glob=document.getElementById('c17GlobPage'), button=document.getElementById('c17GlobButton');if(!home||!peep||!glob||!button)return;
-// Station Book R1 — one physical, finger-controlled sheet. The verso is the
-// existing Vesh English Edition (exact spelling, approved glyph paths).
+// Station Book R3 — resilient two-sided paper curl. Full-screen Station drag.
+// Original Station + approved Vesh English letter; all ink is fixed to the leaf.
 (function c17InstallStationBook(home, peep, glob) {
-  const sheet = document.createElement('canvas');
-  sheet.id = 'c17BookSheet';
-  sheet.hidden = true;
-  sheet.setAttribute('aria-hidden','true');
-  document.body.appendChild(sheet);
-  const ctx = sheet.getContext('2d');
-  if (!ctx) return;
-  const makeWindow = parent => {
-    const area = document.createElement('div');
-    area.className = 'c17-book-window';
-    area.setAttribute('aria-hidden','true');
-    parent.appendChild(area);
-    return area;
-  };
-  const forward = makeWindow(home);
-  const backward = makeWindow(peep);
-  const nodes = home.querySelector('.nodes');
-  const corners = home.querySelector('.c17-station-secrets');
-  const texture = document.createElement('canvas');
-  const ink = texture.getContext('2d');
-  const root = document.documentElement;
-
+  const root=document.documentElement;
+  let sheet;
+  function makeSheet() {
+    const canvas=document.createElement('canvas');
+    canvas.id='c17BookSheet';canvas.hidden=true;canvas.setAttribute('aria-hidden','true');
+    document.body.appendChild(canvas);return canvas;
+  }
+  sheet=makeSheet();
+  const texture=document.createElement('canvas'), ink=texture.getContext('2d');
+  const front=document.createElement('canvas'), frontInk=front.getContext('2d');
+  if(!ink||!frontInk)return;
+  let W=0,H=0,D=1,textureD=2,p=0,dragY=0,gripY=0,gesture=null,frame=0,settling=false,sourceOpen=false;
+  let renderer=null,textureDirty=true;
+  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+  const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
   // Source text remains here for future director-only revisions.
   const letter = [
     'EXECUTIVE OFFICE OF THE PRESIDENT',
@@ -6601,30 +6594,13 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
   const glyphs = veshMarkup.glyphs;
   const forms = Object.fromEntries(Object.entries(glyphs).map(([key,[path,dots]]) =>
     [key,{path:new Path2D(path),dots}]));
-  let W=0,H=0,D=1,textureD=1,p=0,slant=0,gesture=null,frame=0,settling=false;
-  const clamp = (n,a=0,b=1) => Math.max(a,Math.min(b,n));
-
-  // A centered, completely invisible swipe window, about the loader's width.
-  // Keep it in the blank space below the three Station nodes.
-  function positionWindows() {
-    const viewH = document.documentElement.clientHeight || innerHeight;
-    const box = nodes.getBoundingClientRect();
-    const corner = corners.getBoundingClientRect();
-    const low = box.bottom+26;
-    const high = (corner.top>0?corner.top:viewH-65)-24;
-    const y = low<=high ? (low+high)/2 : Math.min(viewH-68,Math.max(45,box.bottom+25));
-    forward.style.top = backward.style.top = Math.round(y)+'px';
-  }
-  positionWindows();
-  addEventListener('resize',positionWindows,{passive:true});
-
   // Lay out actual letter-sized glyphs on the reverse of the sheet.
   // Word-wrap before painting, keeping the letter unbroken and readable.
   function paintVerso() {
-    textureD=2;
+    textureD=Math.min(2.5,Math.max(1.5,D));
     texture.width=Math.ceil(W*textureD); texture.height=Math.ceil(H*textureD);
     ink.setTransform(textureD,0,0,textureD,0,0);
-    ink.fillStyle='#10100f';ink.fillRect(0,0,W,H);
+    ink.fillStyle='#070707';ink.fillRect(0,0,W,H);
     const marginX=Math.max(16,W*.052);
     const marginY=Math.max(24,H*.045);
     const avail=W-2*marginX, vertical=H-2*marginY;
@@ -6654,162 +6630,330 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
         const glyph=forms[ch.toUpperCase()];
         if(glyph) {
           ink.save();ink.translate(x,y);ink.scale(size/195,size/195);
-          ink.strokeStyle='#e7e0ce';ink.lineWidth=8.3;ink.lineCap='round';ink.lineJoin='round';
-          ink.stroke(glyph.path);ink.fillStyle='#e7e0ce';
+          ink.strokeStyle='#ffffff';ink.lineWidth=8.6;ink.lineCap='round';ink.lineJoin='round';
+          ink.stroke(glyph.path);ink.fillStyle='#ffffff';
           for(const [gx,gy] of glyph.dots){ink.beginPath();ink.arc(gx,gy,4.2,0,Math.PI*2);ink.fill();}
           ink.restore();
         } else if(ch!==' ') {
-          ink.fillStyle='#e7e0ce';ink.font=size*.55+'px Georgia,serif';
+          ink.fillStyle='#ffffff';ink.font=size*.55+'px Georgia,serif';
           ink.fillText(ch,x+size*.02,y+size*.76);
         }
         x+=advance(ch,size);
       }
     }
   }
-  function sizeSheet() {
-    const r=sheet.getBoundingClientRect();
-    W=Math.max(1,r.width);H=Math.max(1,r.height);
-    D=Math.min(2,window.devicePixelRatio||1);
-    const width=Math.ceil(W*D),height=Math.ceil(H*D);
-    if(sheet.width!==width||sheet.height!==height||!texture.width) {
-      sheet.width=width;sheet.height=height;paintVerso();
+
+  // Snapshot only the visible Station front, using its real art and current
+  // geometry. Buttons remain real DOM controls until a turn is committed.
+  function paintFront() {
+    front.width=Math.ceil(W*textureD);front.height=Math.ceil(H*textureD);
+    const c=frontInk;
+    c.setTransform(textureD,0,0,textureD,0,0);c.fillStyle='#000';c.fillRect(0,0,W,H);
+    function visible(el) {
+      if(!el||!el.getBoundingClientRect)return false;
+      const s=getComputedStyle(el),r=el.getBoundingClientRect();
+      return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity)>0;
+    }
+    function drawImage(img) {
+      if(!visible(img)||!img.complete||!img.naturalWidth||!img.naturalHeight)return;
+      const r=img.getBoundingClientRect(),s=getComputedStyle(img),parent=img.parentElement;
+      c.save();c.globalAlpha=Number(s.opacity)||1;
+      if(parent&&parent!==home&&getComputedStyle(parent).overflow==='hidden'){
+        const b=parent.getBoundingClientRect();c.beginPath();c.rect(b.left,b.top,b.width,b.height);c.clip();
+      }
+      if('filter' in c&&s.filter&&s.filter!=='none')c.filter=s.filter;
+      let x=r.left,y=r.top,w=r.width,h=r.height;
+      if(s.objectFit==='contain'){
+        const f=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+        const iw=img.naturalWidth*f,ih=img.naturalHeight*f;
+        x+=(w-iw)/2;y+=(h-ih)/2;w=iw;h=ih;
+      }
+      try{c.drawImage(img,x,y,w,h);}catch(_){}
+      c.restore();
+    }
+    for(const node of home.querySelectorAll('.nodes .node')){
+      if(!visible(node))continue;
+      const s=getComputedStyle(node),r=node.getBoundingClientRect();
+      c.save();c.globalAlpha=Number(s.opacity)||1;
+      c.fillStyle=s.backgroundColor;c.fillRect(r.left,r.top,r.width,r.height);
+      c.strokeStyle=s.borderTopColor;c.lineWidth=parseFloat(s.borderTopWidth)||1;
+      c.strokeRect(r.left+c.lineWidth/2,r.top+c.lineWidth/2,r.width-c.lineWidth,r.height-c.lineWidth);
+      c.fillStyle=s.color;c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;
+      c.textBaseline='middle';c.textAlign='left';
+      const letters=[...node.textContent.trim()],spacing=parseFloat(s.letterSpacing)||0;
+      const total=letters.reduce((sum,ch)=>sum+c.measureText(ch).width,0)+Math.max(0,letters.length-1)*spacing;
+      let x=r.left+(r.width-total)/2;
+      for(const ch of letters){c.fillText(ch,x,r.top+r.height/2);x+=c.measureText(ch).width+spacing;}
+      c.restore();
+    }
+    for(const img of home.querySelectorAll('img'))drawImage(img);
+    drawImage(document.querySelector('.c17-station-survivor'));
+  }
+
+  function measureSheet() {
+    const w=Math.max(1,document.documentElement.clientWidth||innerWidth);
+    const h=Math.max(1,window.innerHeight||document.documentElement.clientHeight);
+    const d=Math.min(2,window.devicePixelRatio||1,Math.sqrt(2600000/(w*h)));
+    if(W!==w||H!==h||D!==d||!texture.width){
+      W=w;H=h;D=d;
+      sheet.width=Math.ceil(W*D);sheet.height=Math.ceil(H*D);
+      paintVerso();
+      textureDirty=true;
     }
   }
-  function draw(progress) {
-    p=clamp(progress);
-    const fold=W*(1-Math.pow(p,3.4));
-    const width=W*.91*Math.pow(Math.sin(Math.PI*p),.93);
-    const left=fold-width;
-    const angle=slant*Math.sin(Math.PI*p);
-    // The revealed page lives under the turning sheet; the edge cuts the real
-    // peephole page, so the centered bunny cannot drift with the paper.
-    peep.style.clipPath='polygon('+Math.max(0,fold-angle*.5)+'px 0,100% 0,100% 100%,'+
-      Math.max(0,fold+angle*.5)+'px 100%)';
-    ctx.setTransform(D,0,0,D,0,0);ctx.clearRect(0,0,W,H);
-    if(width<.4)return;
 
-    // Project the printed reverse onto a flexible cylindrical surface.
-    // Each vertical strip uses the same ink texture; curvature changes both
-    // spacing and perspective, never the contents of the letter.
-    const bend=Math.sin(Math.PI*p);
-    const steps=Math.max(20,Math.min(48,Math.ceil(width/8)));
-    const project=u=> {
-      const wave=Math.sin(Math.PI*u);
-      const x=left+width*(u+.075*Math.sin(Math.PI*u));
-      const lean=angle*(.40+.60*u);
-      const top=-H*.027*bend*wave-lean*.5;
-      const bottom=H+H*.027*bend*wave+lean*.5;
-      return {x,top,bottom,lean};
+  // Material coordinates stay fixed. A point traverses a circular bend of
+  // radius R, then lies on the reversed flat side. Hence no stretching the
+  // full letter into a changing-width rectangle. The free sheet is carried
+  // left by the drag while its crease rolls through the material.
+  function geometry(progress,dy,gy,w,h) {
+    const q=clamp(progress),k=Math.min(1,q/.56);
+    const radius=w*(.038+.043*Math.sin(Math.PI*k));
+    const crease=w*(1-1.12*smooth(k))-w*.28*Math.max(0,(q-.56)/.44);
+    const a=(clamp((gy/h-.5)*.23+dy/w*.46,-.26,.26))*Math.sin(Math.PI*q);
+    const nx=Math.cos(a),ny=Math.sin(a),arc=Math.PI*radius;
+    function raw(x,y){
+      const dist=(x-crease)*nx+(y-gy)*ny;
+      let mapped=dist,z=0,angle=0;
+      if(dist>0&&dist<arc){
+        angle=dist/radius;mapped=radius*Math.sin(angle);z=radius*(1-Math.cos(angle));
+      }else if(dist>=arc){angle=Math.PI;mapped=arc-dist;z=2*radius;}
+      const offset=mapped-dist;
+      return{x:x+nx*offset,y:y+ny*offset,z,angle};
+    }
+    const grip=raw(w,gy);
+    // At halfway the broad reverse can be held in view. The final free edge
+    // and every remaining part of the page then move offscreen to the left.
+    const tx=w*(1-2*q),ty=gy+dy*Math.sin(Math.PI*q);
+    return(u,v)=>{
+      const m=raw(u*w,v*h),scale=1+(m.z-grip.z)/(w*7);
+      return{x:tx+(m.x-grip.x)*scale,y:ty+(m.y-grip.y)*scale,z:m.z,angle:m.angle};
     };
-    // Soft contact shadow beneath the moving page and a narrow rounded crease.
-    ctx.save();
-    ctx.beginPath();ctx.moveTo(fold-angle*.5,0);ctx.lineTo(fold+angle*.5,H);
-    ctx.lineTo(fold+angle*.5+24,H);ctx.lineTo(fold-angle*.5+24,0);ctx.closePath();
-    const shadow=ctx.createLinearGradient(fold-8,0,fold+24,0);
-    shadow.addColorStop(0,'rgba(0,0,0,.68)');shadow.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=shadow;ctx.fill();ctx.restore();
-    for(let i=0;i<steps;i++) {
-      const u=i/steps,v=(i+1)/steps;
-      const a=project(u), b=project(v);
-      const sw=texture.width/steps;
-      const dw=b.x-a.x;
-      // A tiny overlap prevents seams at fractional device pixels.
-      // Draw directly into the strip's affine projection; no per-strip
-      // clipping buffers, so mobile Safari can keep the turn responsive.
-      ctx.setTransform(D,0,D*a.lean/(a.bottom-a.top),D,D*(a.x-a.lean*.5),D*a.top);
-      ctx.drawImage(texture,u*texture.width,0,sw,texture.height,-.6,0,dw+1.2,a.bottom-a.top);
-      const shade=.04+.28*Math.pow(u,8)+.42*Math.pow(1-u,12);
-      ctx.fillStyle='rgba(0,0,0,'+shade+')';
-      ctx.fillRect(-1,0,dw+2,a.bottom-a.top);
-      const light=.10*Math.exp(-Math.pow((u-.83)/.095,2));
-      if(light>.005){ctx.fillStyle='rgba(210,208,192,'+light+')';ctx.fillRect(-1,0,dw+2,a.bottom-a.top);}
-    }
-    ctx.setTransform(D,0,0,D,0,0);
-    // Delicate reflected light, not a white sheet or a neon stroke.
-    const a=project(0);
-    ctx.beginPath();ctx.moveTo(a.x-a.lean*.5,a.top);ctx.lineTo(a.x+a.lean*.5,a.bottom);
-    ctx.strokeStyle='rgba(161,157,147,'+(.32*bend)+')';ctx.lineWidth=.75;ctx.stroke();
   }
 
-  function finish(open) {
-    p=open?1:0;settling=false;gesture=null;
-    cancelAnimationFrame(frame);frame=0;
-    sheet.hidden=true;peep.style.removeProperty('clip-path');
-    peep.classList.remove('c17-book-turning');
-    peep.hidden=!open;
-    root.classList.remove('c17-book-active');
+  // GPU triangle mesh: a continuous sheet, perspective, two fixed textures,
+  // front/back automatically determined by the winding of the bent surface.
+  function makeGL() {
+    let gl;
+    try{gl=sheet.getContext('webgl',{alpha:true,antialias:true,depth:true,premultipliedAlpha:true,preserveDrawingBuffer:false});}catch(_){}
+    if(!gl)return null;
+    const vertex='attribute vec3 aPosition;attribute vec2 aUV;attribute float aAngle;varying vec2 vUV;varying float vAngle;void main(){gl_Position=vec4(aPosition,1.0);vUV=aUV;vAngle=aAngle;}';
+    const fragment='precision mediump float;uniform sampler2D uFront;uniform sampler2D uBack;varying vec2 vUV;varying float vAngle;void main(){vec4 c=gl_FrontFacing?texture2D(uFront,vUV):texture2D(uBack,vec2(1.0-vUV.x,vUV.y));float bend=sin(vAngle);float shadow=1.0-0.22*bend;vec3 rgb=c.rgb*shadow+vec3(0.071*bend);gl_FragColor=vec4(rgb,1.0);}';
+    function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+    try{
+      const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+      const cols=96,rows=18,stride=6;
+      const vertices=new Float32Array((cols+1)*(rows+1)*stride);
+      const triangles=new Uint16Array(cols*rows*6);let j=0;
+      for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+        const i=y*(cols+1)+x,b=i+cols+1;
+        triangles.set([i,b,i+1,i+1,b,b+1],j);j+=6;
+      }
+      const vb=gl.createBuffer(),ib=gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,triangles,gl.STATIC_DRAW);
+      const textures=[gl.createTexture(),gl.createTexture()];
+      function upload(){
+        for(let i=0;i<2;i++){
+          gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i===0?front:texture);
+        }
+      }
+      return{type:'webgl',draw(project){
+        if(gl.isContextLost())throw new Error('paper context unavailable');
+        gl.viewport(0,0,sheet.width,sheet.height);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        gl.useProgram(program);if(textureDirty){upload();textureDirty=false;}
+        gl.uniform1i(gl.getUniformLocation(program,'uFront'),0);gl.uniform1i(gl.getUniformLocation(program,'uBack'),1);
+        let i=0;
+        for(let y=0;y<=rows;y++)for(let x=0;x<=cols;x++){
+          const u=x/cols,v=y/rows,m=project(u,v);
+          vertices.set([m.x/W*2-1,1-m.y/H*2,-m.z/W,u,v,m.angle],i);i+=stride;
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.DYNAMIC_DRAW);
+        for(const [name,n,offset] of [['aPosition',3,0],['aUV',2,12],['aAngle',1,20]]){
+          const location=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,n,gl.FLOAT,false,stride*4,offset);
+        }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.drawElements(gl.TRIANGLES,triangles.length,gl.UNSIGNED_SHORT,0);
+      }};
+    }catch(_){return null;}
   }
-  function settle(open) {
-    if(frame)cancelAnimationFrame(frame);
-    settling=true;gesture=null;
-    const from=p,to=open?1:0,start=performance.now(),distance=Math.abs(to-from);
-    const duration=160+distance*380;
-    const initialSlant=slant;
-    const step=now=>{
-      const t=clamp((now-start)/duration);
-      const eased=1-Math.pow(1-t,3);
-      slant=initialSlant*(1-eased);draw(from+(to-from)*eased);
+
+  // Lightweight Canvas 2D fallback: the same physical curve, same material
+  // coordinates, same two sides. No dependency on WebGL being available.
+  function make2D(){
+    let c=sheet.getContext('2d');
+    if(!c){
+      const old=sheet;sheet=makeSheet();sheet.width=Math.ceil(W*D);sheet.height=Math.ceil(H*D);sheet.hidden=old.hidden;old.remove();
+      c=sheet.getContext('2d');
+    }
+    if(!c)return null;
+    return{type:'canvas2d',draw(project){
+      c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
+      const steps=72,parts=[];
+      for(let i=0;i<steps;i++){
+        const u=i/steps,v=(i+1)/steps,m=(u+v)/2;
+        const a=project(u,0),b=project(v,0),d=project(u,1),middle=project(m,.5);
+        parts.push({u,v,a,b,d,middle});
+      }
+      parts.sort((a,b)=>a.middle.z-b.middle.z);
+      for(const s of parts){
+        const {u,v,a,b,d,middle}=s,reverse=Math.cos(middle.angle)<0,src=reverse?texture:front;
+        const xx=b.x-a.x,xy=b.y-a.y,yx=d.x-a.x,yy=d.y-a.y;
+        if(Math.abs(xx*yy-xy*yx)<.01)continue;
+        c.setTransform(D*xx,D*xy,D*yx,D*yy,D*a.x,D*a.y);
+        if(reverse){c.save();c.translate(1,0);c.scale(-1,1);c.drawImage(src,(1-v)*src.width,0,(v-u)*src.width,src.height,-.018,0,1.036,1);c.restore();}
+        else c.drawImage(src,u*src.width,0,(v-u)*src.width,src.height,-.018,0,1.036,1);
+        const bend=Math.sin(middle.angle);
+        if(bend>.005){c.fillStyle='rgba(0,0,0,'+(.22*bend)+')';c.fillRect(-.02,0,1.04,1);c.fillStyle='rgba(180,180,180,'+(.10*bend)+')';c.fillRect(-.02,0,1.04,1);}
+      }
+      textureDirty=false;
+    }};
+  }
+  function ensureRenderer(){if(!renderer)renderer=makeGL()||make2D();return !!renderer;}
+  function draw(){
+    if(!renderer)return false;
+    const project=geometry(p,dragY,gripY,W,H);
+    try{
+      renderer.draw(project);
+      return true;
+    }catch(_){
+      // Losing the GPU must never leave an invisible canvas trapping the Station.
+      try{
+        if(renderer.type==='webgl'){
+          renderer=make2D();textureDirty=true;
+          if(renderer){renderer.draw(project);return true;}
+        }
+      }catch(_){}
+      renderer=null;finish(sourceOpen);
+      return false;
+    }
+  }
+  function scheduleDraw(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw();});}
+
+  function finish(open){
+    if(frame)cancelAnimationFrame(frame);frame=0;
+    p=open?1:0;gesture=null;settling=false;
+    sheet.hidden=true;peep.style.removeProperty('clip-path');peep.classList.remove('c17-book-turning');
+    peep.hidden=!open;root.classList.remove('c17-book-active');
+  }
+  function settle(open){
+    if(frame)cancelAnimationFrame(frame);frame=0;gesture=null;settling=true;
+    const from=p,to=open?1:0,start=performance.now(),initialY=dragY;
+    const duration=190+Math.abs(to-from)*370;
+    function step(now){
+      const t=clamp((now-start)/duration),ease=1-Math.pow(1-t,3);
+      p=from+(to-from)*ease;dragY=initialY*(1-ease);
+      if(!draw())return;
       if(t<1)frame=requestAnimationFrame(step);else finish(open);
-    };
+    }
     frame=requestAnimationFrame(step);
   }
-  function canStart(reverse) {
-    return home.classList.contains('open') &&
-      !root.classList.contains('c17-trust-transition') && !root.classList.contains('c17-drawing-open') &&
-      glob.hidden && !home.classList.contains('c17-pass-active') &&
-      (reverse?!peep.hidden:peep.hidden) &&
-      (document.getElementById('goldenRoachOverlay')?.hidden!==false);
+  const controls='button,a,input,textarea,select,form,label,[role="button"],[contenteditable="true"]';
+  function eligible(target){
+    if(settling||gesture||!target||!target.closest||target.closest(controls))return null;
+    if(!home.classList.contains('open')||root.classList.contains('c17-trust-transition')||
+      root.classList.contains('c17-drawing-open')||home.classList.contains('c17-pass-active')||
+      !glob.hidden||document.getElementById('goldenRoachOverlay')?.hidden===false||
+      document.getElementById('jinxCardOverlay')?.hidden===false)return null;
+    const reverse=!peep.hidden;
+    return (reverse?peep:home).contains(target)?{reverse}:null;
   }
-  function begin(e,reverse) {
-    if(settling||gesture||!e.isPrimary||e.button!==0||!canStart(reverse))return;
-    gesture={id:e.pointerId,reverse,x:e.clientX,y:e.clientY,origin:reverse?1:0,
-      lastX:e.clientX,lastT:performance.now(),velocity:0,started:false};
-    e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault();
+  function begin(target,x,y,id,kind){
+    const ok=eligible(target);if(!ok)return false;
+    // Record the contact immediately. Normal taps and vertical gestures
+    // do not create textures or initialize a graphics context.
+    sourceOpen=ok.reverse;
+    gesture={id,kind,reverse:ok.reverse,x,y,lastX:x,lastT:performance.now(),velocity:0,started:false};
+    p=ok.reverse?1:0;gripY=y;dragY=0;
+    return true;
   }
-  function move(e) {
-    const g=gesture;if(!g||g.id!==e.pointerId)return;
-    const dx=e.clientX-g.x,dy=e.clientY-g.y;
-    if(!g.started) {
-      if(Math.abs(dx)<8)return;
-      if(Math.abs(dx)<Math.abs(dy)*1.18 || (g.reverse?dx<0:dx>0)) {gesture=null;return;}
+  function move(x,y,id,kind){
+    const g=gesture;if(!g||g.id!==id||g.kind!==kind)return false;
+    const dx=x-g.x,dy=y-g.y,along=g.reverse?dx:-dx;
+    const first=!g.started;
+    if(first){
+      if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.28){gesture=null;return false;}
+      if(along< -12){gesture=null;return false;}
+      if(along<7||Math.abs(dx)<Math.abs(dy)*1.05)return false;
+      // Claim only deliberate horizontal motion. Render the first bent frame
+      // before revealing the underlying bunny, preventing a blank flash.
+      try{
+        measureSheet();
+        if(!ensureRenderer()){gesture=null;return false;}
+        paintFront();textureDirty=true;gripY=clamp(g.y,0,H);
+      }catch(_){gesture=null;renderer=null;return false;}
       g.started=true;
-      sheet.hidden=false;sizeSheet();peep.hidden=false;
-      peep.classList.add('c17-book-turning');root.classList.add('c17-book-active');
-      p=g.origin;draw(p);
     }
-    const now=performance.now();
-    g.velocity=(g.lastX-e.clientX)/Math.max(1,now-g.lastT);
-    g.lastX=e.clientX;g.lastT=now;
-    // A hold is a literal stop; no idle animation advances the page.
-    slant=clamp(dy*.55,-W*.14,W*.14);
-    draw(g.origin-dx/(W*.58));
-    e.preventDefault();
+    const now=performance.now(),dt=Math.max(1,now-g.lastT);
+    g.velocity=(g.lastX-x)/dt;
+    g.lastX=x;g.lastT=now;
+    // A horizontal swipe anywhere in empty space. Dragging backward is
+    // continuous: the same material points return the way they came.
+    p=clamp((g.reverse?1:0)-dx/(W*.73));
+    dragY=clamp(dy,-H*.24,H*.24);
+    if(first){
+      sheet.hidden=false;
+      if(!draw()){finish(sourceOpen);return false;}
+      peep.hidden=false;
+      peep.classList.add('c17-book-turning');
+      root.classList.add('c17-book-active');
+    }else scheduleDraw();
+    return true;
   }
-  function end(e,cancelled=false) {
-    const g=gesture;if(!g||g.id!==e.pointerId)return;
-    if(!g.started){gesture=null;return;}
-    const speed=performance.now()-g.lastT<95?g.velocity:0;
-    const complete=cancelled?g.reverse:
-      g.reverse?!(p<.52||speed<-.75):p>.48||speed>.75;
-    settle(complete);
+  function end(id,kind,cancelled=false){
+    const g=gesture;if(!g||g.id!==id||g.kind!==kind)return false;
+    if(!g.started){gesture=null;return false;}
+    const speed=performance.now()-g.lastT<110?g.velocity:0;
+    const open=cancelled?g.reverse:g.reverse?!(p<.56||speed<-.58):(p>.44||speed>.58);
+    settle(open);return true;
   }
-  for(const [area,reverse] of [[forward,false],[backward,true]]) {
-    area.addEventListener('pointerdown',e=>begin(e,reverse));
-    area.addEventListener('pointermove',move);
-    area.addEventListener('pointerup',end);
-    area.addEventListener('pointercancel',e=>end(e,true));
-    area.addEventListener('lostpointercapture',e=>{if(gesture?.id===e.pointerId)end(e,true);});
-  }
-  // Recalculate only when the Station is actually laid out, including after
-  // its original animated arrival. No permanent visual change.
-  if(typeof ResizeObserver!=='undefined') {
-    const ro=new ResizeObserver(positionWindows);ro.observe(nodes);ro.observe(home);
-  }
-  home.addEventListener('animationend',positionWindows);
-  addEventListener('resize',()=>{if(gesture||settling)finish(gesture?.reverse??p>=.5);},{passive:true});
-  addEventListener('blur',()=>{if(gesture||settling)finish(gesture?.reverse??p>=.5);});
+
+  // Mobile Safari gets an explicit, non-passive TouchEvent route. It does
+  // not depend on pointer capture, a tiny hitbox, or a mouse event.
+  document.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){if(gesture?.kind==='touch')end(gesture.id,'touch',true);return;}
+    const t=e.changedTouches[0];if(t)begin(e.target,t.clientX,t.clientY,t.identifier,'touch');
+  },{capture:true,passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(gesture?.kind!=='touch')return;
+    if(e.touches.length!==1){end(gesture.id,'touch',true);return;}
+    const t=Array.from(e.changedTouches).find(t=>t.identifier===gesture.id);
+    if(t&&move(t.clientX,t.clientY,t.identifier,'touch')&&e.cancelable)e.preventDefault();
+  },{capture:true,passive:false});
+  document.addEventListener('touchend',e=>{
+    if(gesture?.kind!=='touch')return;
+    const t=Array.from(e.changedTouches).find(t=>t.identifier===gesture.id);
+    if(t&&end(t.identifier,'touch')&&e.cancelable)e.preventDefault();
+  },{capture:true,passive:false});
+  document.addEventListener('touchcancel',e=>{
+    if(gesture?.kind==='touch')end(gesture.id,'touch',true);
+  },{capture:true,passive:true});
+  // Mouse/pen are independent; touch never double-fires through PointerEvent.
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'||!e.isPrimary||e.button!==0)return;
+    if(begin(e.target,e.clientX,e.clientY,e.pointerId,'pointer')){
+      try{(sourceOpen?peep:home).setPointerCapture(e.pointerId);}catch(_){}
+    }
+  },true);
+  document.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch')return;
+    if(move(e.clientX,e.clientY,e.pointerId,'pointer')&&e.cancelable)e.preventDefault();
+  },{capture:true,passive:false});
+  document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')end(e.pointerId,'pointer');},true);
+  document.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')end(e.pointerId,'pointer',true);},true);
+  document.addEventListener('lostpointercapture',e=>{if(gesture?.kind==='pointer')end(e.pointerId,'pointer',true);},true);
+  // If a second contact, rotation, tab change or Escape interrupts the turn,
+  // always restore the original stable screen, never strand a half-page.
+  addEventListener('resize',()=>{if(gesture||settling)finish(sourceOpen);},{passive:true});
+  addEventListener('blur',()=>{if(gesture||settling)finish(sourceOpen);});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&(gesture||settling))finish(sourceOpen);});
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&(gesture?.started||settling)){e.preventDefault();e.stopImmediatePropagation();finish(gesture?.reverse??p>=.5);}
+    if(e.key==='Escape'&&(gesture?.started||settling)){e.preventDefault();e.stopImmediatePropagation();finish(sourceOpen);}
   },true);
 })(home,peep,glob);
 
