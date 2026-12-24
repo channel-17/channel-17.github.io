@@ -15153,3 +15153,14 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 #c17GlobRoster>li span{font:400 15px/1.4 system-ui,sans-serif;color:#151515;}
 #c17GlobRoster>.c17-glob-empty{display:block;border:0;padding:0;font:400 16px/1.5 Georgia,serif;color:#111;margin:0;letter-spacing:.01em;}
 @media(prefers-reduced-motion:reduce){#c17GlobWinners{transition:none!important;}}
+
+/* Station Book R1: only the secret Station / Peephole page turn. */
+#c17PeepPage{z-index:100001;touch-action:auto;}
+#c17BookSheet{position:fixed;inset:0;width:100%;height:100%;z-index:100002;display:block;pointer-events:none;}
+#c17BookSheet[hidden]{display:none!important;}
+#c17PeepPage.c17-book-turning{pointer-events:none;}
+.c17-book-window{position:fixed;left:50%;top:74%;width:min(70vw,330px);height:44px;transform:translate(-50%,-50%);background:transparent;border:0;z-index:12;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+#home:not(.open) .c17-book-window,#home.c17-pass-active .c17-book-window,html.c17-trust-transition .c17-book-window,html.c17-drawing-open .c17-book-window{pointer-events:none;}
+/* Pointer capture remains on the original invisible window until release. */
+#c17PeepPage .c17-book-window{pointer-events:auto;}
+html.c17-book-active #c17PeepPage .survivor-chalk{pointer-events:none!important;}
