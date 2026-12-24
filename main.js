@@ -6551,7 +6551,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
 
 /* Sacred Glob R1 — Station swipe and independent trophy page */
 (()=>{const home=document.getElementById('home'), peep=document.getElementById('c17PeepPage'), glob=document.getElementById('c17GlobPage'), button=document.getElementById('c17GlobButton');if(!home||!peep||!glob||!button)return;
-// Station Book R3 — resilient two-sided paper curl. Full-screen Station drag.
+// Station Book R4 — anchored cylindrical paper curl, with ink bound to the paper.
 // Original Station + approved Vesh English letter; all ink is fixed to the leaf.
 (function c17InstallStationBook(home, peep, glob) {
   const root=document.documentElement;
@@ -6566,7 +6566,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
   const front=document.createElement('canvas'), frontInk=front.getContext('2d');
   if(!ink||!frontInk)return;
   let W=0,H=0,D=1,textureD=2,p=0,dragY=0,gripY=0,gesture=null,frame=0,settling=false,sourceOpen=false;
-  let renderer=null,textureDirty=true;
+  let renderer=null;
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
   // Source text remains here for future director-only revisions.
@@ -6600,7 +6600,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
     textureD=Math.min(2.5,Math.max(1.5,D));
     texture.width=Math.ceil(W*textureD); texture.height=Math.ceil(H*textureD);
     ink.setTransform(textureD,0,0,textureD,0,0);
-    ink.fillStyle='#070707';ink.fillRect(0,0,W,H);
+    ink.fillStyle='#080808';ink.fillRect(0,0,W,H);
     const marginX=Math.max(16,W*.052);
     const marginY=Math.max(24,H*.045);
     const avail=W-2*marginX, vertical=H-2*marginY;
@@ -6698,140 +6698,127 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
       W=w;H=h;D=d;
       sheet.width=Math.ceil(W*D);sheet.height=Math.ceil(H*D);
       paintVerso();
-      textureDirty=true;
+
     }
   }
 
-  // Material coordinates stay fixed. A point traverses a circular bend of
-  // radius R, then lies on the reversed flat side. Hence no stretching the
-  // full letter into a changing-width rectangle. The free sheet is carried
-  // left by the drag while its crease rolls through the material.
+  // The stationary part of the page NEVER translates. A cylindrical fold
+  // advances from right to left, rolling material around its own crease.
+  // The far edge displacement is exactly the pull distance until release;
+  // the remainder of the turn settles beyond the left edge.
+  const PAGE_TRAVEL=2.18;
   function geometry(progress,dy,gy,w,h) {
-    const q=clamp(progress),k=Math.min(1,q/.56);
-    const radius=w*(.038+.043*Math.sin(Math.PI*k));
-    const crease=w*(1-1.12*smooth(k))-w*.28*Math.max(0,(q-.56)/.44);
-    const a=(clamp((gy/h-.5)*.23+dy/w*.46,-.26,.26))*Math.sin(Math.PI*q);
-    const nx=Math.cos(a),ny=Math.sin(a),arc=Math.PI*radius;
-    function raw(x,y){
-      const dist=(x-crease)*nx+(y-gy)*ny;
-      let mapped=dist,z=0,angle=0;
-      if(dist>0&&dist<arc){
-        angle=dist/radius;mapped=radius*Math.sin(angle);z=radius*(1-Math.cos(angle));
-      }else if(dist>=arc){angle=Math.PI;mapped=arc-dist;z=2*radius;}
-      const offset=mapped-dist;
-      return{x:x+nx*offset,y:y+ny*offset,z,angle};
+    const q=clamp(progress),d=w*PAGE_TRAVEL*q;
+    const a=clamp((gy/h-.5)*.60-dy/Math.max(w*.42,d)*.58,-.32,.32)
+      *Math.pow(Math.sin(Math.PI*q),.65);
+    const nx=Math.cos(a),ny=Math.sin(a);
+    const radius=Math.max(0,Math.min(w*(.047+.046*Math.sin(Math.PI*Math.min(1,d/w))),d/Math.PI,w*(1-q)*.70));
+    const arc=Math.PI*radius;
+    const hinge=w*nx+gy*ny-(d+arc)/2;
+    function projected(s) {
+      const t=s-hinge;
+      if(t<=0)return s;
+      if(t<arc&&radius>.001)return hinge+radius*Math.sin(t/radius);
+      return hinge+arc-t;
     }
-    const grip=raw(w,gy);
-    // At halfway the broad reverse can be held in view. The final free edge
-    // and every remaining part of the page then move offscreen to the left.
-    const tx=w*(1-2*q),ty=gy+dy*Math.sin(Math.PI*q);
-    return(u,v)=>{
-      const m=raw(u*w,v*h),scale=1+(m.z-grip.z)/(w*7);
-      return{x:tx+(m.x-grip.x)*scale,y:ty+(m.y-grip.y)*scale,z:m.z,angle:m.angle};
-    };
+    return {nx,ny,hinge,radius,arc,projected};
   }
-
-  // GPU triangle mesh: a continuous sheet, perspective, two fixed textures,
-  // front/back automatically determined by the winding of the bent surface.
-  function makeGL() {
-    let gl;
-    try{gl=sheet.getContext('webgl',{alpha:true,antialias:true,depth:true,premultipliedAlpha:true,preserveDrawingBuffer:false});}catch(_){}
-    if(!gl)return null;
-    const vertex='attribute vec3 aPosition;attribute vec2 aUV;attribute float aAngle;varying vec2 vUV;varying float vAngle;void main(){gl_Position=vec4(aPosition,1.0);vUV=aUV;vAngle=aAngle;}';
-    const fragment='precision mediump float;uniform sampler2D uFront;uniform sampler2D uBack;varying vec2 vUV;varying float vAngle;void main(){vec4 c=gl_FrontFacing?texture2D(uFront,vUV):texture2D(uBack,vec2(1.0-vUV.x,vUV.y));float bend=sin(vAngle);float shadow=1.0-0.22*bend;vec3 rgb=c.rgb*shadow+vec3(0.071*bend);gl_FragColor=vec4(rgb,1.0);}';
-    function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
-    try{
-      const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);
-      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
-      const cols=96,rows=18,stride=6;
-      const vertices=new Float32Array((cols+1)*(rows+1)*stride);
-      const triangles=new Uint16Array(cols*rows*6);let j=0;
-      for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-        const i=y*(cols+1)+x,b=i+cols+1;
-        triangles.set([i,b,i+1,i+1,b,b+1],j);j+=6;
+  // Clip a real rectangle by a pair of parallel lines in MATERIAL space.
+  // This gives each band its exact irregular edge even for diagonal turns.
+  function half(poly,nx,ny,limit,greater) {
+    const result=[];
+    if(!poly.length)return result;
+    const dist=p=>((p[0]*nx+p[1]*ny)-limit)*(greater?1:-1);
+    let a=poly[poly.length-1],da=dist(a);
+    for(const b of poly){
+      const db=dist(b);
+      if((da>=0)!==(db>=0)){
+        const f=da/(da-db);
+        result.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
       }
-      const vb=gl.createBuffer(),ib=gl.createBuffer();
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,triangles,gl.STATIC_DRAW);
-      const textures=[gl.createTexture(),gl.createTexture()];
-      function upload(){
-        for(let i=0;i<2;i++){
-          gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);
-          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i===0?front:texture);
-        }
-      }
-      return{type:'webgl',draw(project){
-        if(gl.isContextLost())throw new Error('paper context unavailable');
-        gl.viewport(0,0,sheet.width,sheet.height);gl.clearColor(0,0,0,0);gl.clearDepth(1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
-        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        gl.useProgram(program);if(textureDirty){upload();textureDirty=false;}
-        gl.uniform1i(gl.getUniformLocation(program,'uFront'),0);gl.uniform1i(gl.getUniformLocation(program,'uBack'),1);
-        let i=0;
-        for(let y=0;y<=rows;y++)for(let x=0;x<=cols;x++){
-          const u=x/cols,v=y/rows,m=project(u,v);
-          vertices.set([m.x/W*2-1,1-m.y/H*2,-m.z/W,u,v,m.angle],i);i+=stride;
-        }
-        gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.DYNAMIC_DRAW);
-        for(const [name,n,offset] of [['aPosition',3,0],['aUV',2,12],['aAngle',1,20]]){
-          const location=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,n,gl.FLOAT,false,stride*4,offset);
-        }
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.drawElements(gl.TRIANGLES,triangles.length,gl.UNSIGNED_SHORT,0);
-      }};
-    }catch(_){return null;}
+      if(db>=0)result.push(b);
+      a=b;da=db;
+    }
+    return result;
   }
-
-  // Lightweight Canvas 2D fallback: the same physical curve, same material
-  // coordinates, same two sides. No dependency on WebGL being available.
+  function rect(){return [[0,0],[W,0],[W,H],[0,H]];}
+  // Original, live Station remains visible beneath the unturned portion.
+  // Only the area beyond the physical crease reveals the next page.
+  function reveal(g) {
+    const poly=half(rect(),g.nx,g.ny,g.hinge,true);
+    peep.style.clipPath=poly.length>=3
+      ?'polygon('+poly.map(([x,y])=>x.toFixed(2)+'px '+y.toFixed(2)+'px').join(',')+')'
+      :'polygon(100% 0,100% 0,100% 100%)';
+  }
   function make2D(){
-    let c=sheet.getContext('2d');
-    if(!c){
-      const old=sheet;sheet=makeSheet();sheet.width=Math.ceil(W*D);sheet.height=Math.ceil(H*D);sheet.hidden=old.hidden;old.remove();
-      c=sheet.getContext('2d');
-    }
+    const c=sheet.getContext('2d',{alpha:true});
     if(!c)return null;
-    return{type:'canvas2d',draw(project){
+    function path(poly){
+      c.beginPath();c.moveTo(poly[0][0],poly[0][1]);
+      for(let i=1;i<poly.length;i++)c.lineTo(poly[i][0],poly[i][1]);
+      c.closePath();
+    }
+    return {draw(g){
       c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
-      const steps=72,parts=[];
-      for(let i=0;i<steps;i++){
-        const u=i/steps,v=(i+1)/steps,m=(u+v)/2;
-        const a=project(u,0),b=project(v,0),d=project(u,1),middle=project(m,.5);
-        parts.push({u,v,a,b,d,middle});
+      const {nx,ny,hinge,radius,arc,projected}=g;
+      const base=rect(),dots=base.map(([x,y])=>x*nx+y*ny);
+      const min=Math.min(...dots),max=Math.max(...dots);
+      if(hinge>=max)return;
+      c.imageSmoothingEnabled=true;
+      // The world-space fold is transformed per band, not CSS-rotated.
+      // The visible reverse is mirrored in MATERIAL space so that the
+      // physical reflection puts the script in its correct reading order.
+      function band(lo,hi,reverse,midAngle,flat=false){
+        const s0=Math.max(lo,min),s1=Math.min(hi,max);
+        if(s1-s0<.001)return;
+        const f0=projected(s0),f1=projected(s1);
+        const slope=(f1-f0)/(s1-s0);
+        if(Math.abs(slope)<.0001)return;
+        const offset=f0-slope*s0;
+        const xx=1+(slope-1)*nx*nx,xy=(slope-1)*nx*ny,yy=1+(slope-1)*ny*ny;
+        const tx=nx*offset,ty=ny*offset;
+        // Overlap by a fraction of a CSS pixel to suppress antialias seams.
+        const poly=half(half(base,nx,ny,s0-.28,true),nx,ny,s1+.28,false);
+        if(poly.length<3)return;
+        c.save();c.setTransform(D*xx,D*xy,D*xy,D*yy,D*tx,D*ty);
+        path(poly);c.clip();
+        // Crop the upload to this material band. This avoids repainting a
+        // whole high-DPI page for every narrow fold strip on a mobile GPU.
+        const src=reverse?texture:front;
+        const xs=poly.map(pt=>reverse?W-pt[0]:pt[0]),ys=poly.map(pt=>pt[1]);
+        const sx=Math.max(0,Math.min(...xs)-1),sy=Math.max(0,Math.min(...ys)-1);
+        const ex=Math.min(W,Math.max(...xs)+1),ey=Math.min(H,Math.max(...ys)+1);
+        c.save();
+        if(reverse){c.translate(W,0);c.scale(-1,1);}
+        c.drawImage(src,sx*src.width/W,sy*src.height/H,(ex-sx)*src.width/W,(ey-sy)*src.height/H,sx,sy,ex-sx,ey-sy);
+        c.restore();
+        if(!flat){
+          const curve=Math.sin(midAngle);
+          const lift=Math.pow(Math.max(0,curve),2.5);
+          c.fillStyle='rgba(0,0,0,'+(.31*curve)+')';c.fillRect(0,0,W,H);
+          c.fillStyle='rgba(165,165,165,'+(.19*lift)+')';c.fillRect(0,0,W,H);
+        }
+        c.restore();
       }
-      parts.sort((a,b)=>a.middle.z-b.middle.z);
-      for(const s of parts){
-        const {u,v,a,b,d,middle}=s,reverse=Math.cos(middle.angle)<0,src=reverse?texture:front;
-        const xx=b.x-a.x,xy=b.y-a.y,yx=d.x-a.x,yy=d.y-a.y;
-        if(Math.abs(xx*yy-xy*yx)<.01)continue;
-        c.setTransform(D*xx,D*xy,D*yx,D*yy,D*a.x,D*a.y);
-        if(reverse){c.save();c.translate(1,0);c.scale(-1,1);c.drawImage(src,(1-v)*src.width,0,(v-u)*src.width,src.height,-.018,0,1.036,1);c.restore();}
-        else c.drawImage(src,u*src.width,0,(v-u)*src.width,src.height,-.018,0,1.036,1);
-        const bend=Math.sin(middle.angle);
-        if(bend>.005){c.fillStyle='rgba(0,0,0,'+(.22*bend)+')';c.fillRect(-.02,0,1.04,1);c.fillStyle='rgba(180,180,180,'+(.10*bend)+')';c.fillRect(-.02,0,1.04,1);}
+      // The curl rises continuously, then its reverse lies above the
+      // stationary front. Draw in physical height order. The pi/2 boundary
+      // is included exactly so a strip cannot accidentally flip its ink.
+      if(radius>.01){
+        const steps=36;
+        for(let i=0;i<steps;i++){
+          const lo=hinge+arc*i/steps,hi=hinge+arc*(i+1)/steps;
+          band(lo,hi,i>=steps/2,Math.PI*(i+.5)/steps);
+        }
       }
-      textureDirty=false;
+      band(hinge+arc,max,true,Math.PI,true);
     }};
   }
-  function ensureRenderer(){if(!renderer)renderer=makeGL()||make2D();return !!renderer;}
+  function ensureRenderer(){if(!renderer)renderer=make2D();return !!renderer;}
   function draw(){
     if(!renderer)return false;
-    const project=geometry(p,dragY,gripY,W,H);
-    try{
-      renderer.draw(project);
-      return true;
-    }catch(_){
-      // Losing the GPU must never leave an invisible canvas trapping the Station.
-      try{
-        if(renderer.type==='webgl'){
-          renderer=make2D();textureDirty=true;
-          if(renderer){renderer.draw(project);return true;}
-        }
-      }catch(_){}
-      renderer=null;finish(sourceOpen);
-      return false;
-    }
+    const g=geometry(p,dragY,gripY,W,H);
+    try{renderer.draw(g);reveal(g);return true;}
+    catch(_){renderer=null;finish(sourceOpen);return false;}
   }
   function scheduleDraw(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw();});}
 
@@ -6844,7 +6831,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
   function settle(open){
     if(frame)cancelAnimationFrame(frame);frame=0;gesture=null;settling=true;
     const from=p,to=open?1:0,start=performance.now(),initialY=dragY;
-    const duration=190+Math.abs(to-from)*370;
+    const duration=230+Math.abs(to-from)*440;
     function step(now){
       const t=clamp((now-start)/duration),ease=1-Math.pow(1-t,3);
       p=from+(to-from)*ease;dragY=initialY*(1-ease);
@@ -6885,7 +6872,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
       try{
         measureSheet();
         if(!ensureRenderer()){gesture=null;return false;}
-        paintFront();textureDirty=true;gripY=clamp(g.y,0,H);
+        paintFront();gripY=clamp(g.y,0,H);
       }catch(_){gesture=null;renderer=null;return false;}
       g.started=true;
     }
@@ -6894,7 +6881,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
     g.lastX=x;g.lastT=now;
     // A horizontal swipe anywhere in empty space. Dragging backward is
     // continuous: the same material points return the way they came.
-    p=clamp((g.reverse?1:0)-dx/(W*.73));
+    p=clamp((g.reverse?1:0)-dx/(W*PAGE_TRAVEL));
     dragY=clamp(dy,-H*.24,H*.24);
     if(first){
       sheet.hidden=false;
@@ -6909,7 +6896,8 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
     const g=gesture;if(!g||g.id!==id||g.kind!==kind)return false;
     if(!g.started){gesture=null;return false;}
     const speed=performance.now()-g.lastT<110?g.velocity:0;
-    const open=cancelled?g.reverse:g.reverse?!(p<.56||speed<-.58):(p>.44||speed>.58);
+    const travel=p*PAGE_TRAVEL;
+    const open=cancelled?g.reverse:g.reverse?!((1-p)*PAGE_TRAVEL>.30||speed<-.48):(travel>.30||speed>.48);
     settle(open);return true;
   }
 
