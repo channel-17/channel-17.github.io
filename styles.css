@@ -15154,7 +15154,7 @@ html.c17-drawing-open body > #screen {visibility:hidden !important;}
 #c17GlobRoster>.c17-glob-empty{display:block;border:0;padding:0;font:400 16px/1.5 Georgia,serif;color:#111;margin:0;letter-spacing:.01em;}
 @media(prefers-reduced-motion:reduce){#c17GlobWinners{transition:none!important;}}
 
-/* Station Book R4: anchored cylindrical page turn; full empty-screen gesture. */
+/* Station Book R5: spine-bound two-sided page curl; full empty-screen gesture. */
 #c17PeepPage{z-index:100001;touch-action:pan-y pinch-zoom;overscroll-behavior-x:none;}
 #c17BookSheet{position:fixed;inset:0;width:100%;height:100%;z-index:100002;display:block;pointer-events:none;background:transparent;contain:strict;}
 #c17BookSheet[hidden]{display:none!important;}
