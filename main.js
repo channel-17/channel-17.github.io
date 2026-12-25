@@ -6551,7 +6551,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
 
 /* Sacred Glob R1 — Station swipe and independent trophy page */
 (()=>{const home=document.getElementById('home'), peep=document.getElementById('c17PeepPage'), glob=document.getElementById('c17GlobPage'), button=document.getElementById('c17GlobButton');if(!home||!peep||!glob||!button)return;
-// Station Book R4 — anchored cylindrical paper curl, with ink bound to the paper.
+// Station Book R5 — a two-sided, spine-bound leaf with touch-controlled corner deformation.
 // Original Station + approved Vesh English letter; all ink is fixed to the leaf.
 (function c17InstallStationBook(home, peep, glob) {
   const root=document.documentElement;
@@ -6563,42 +6563,51 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
   }
   sheet=makeSheet();
   const texture=document.createElement('canvas'), ink=texture.getContext('2d');
+  const recto=document.createElement('canvas'), rectoInk=recto.getContext('2d');
   const front=document.createElement('canvas'), frontInk=front.getContext('2d');
-  if(!ink||!frontInk)return;
+  const composite=document.createElement('canvas'), compositeInk=composite.getContext('2d');
+  if(!ink||!rectoInk||!frontInk||!compositeInk)return;
   let W=0,H=0,D=1,textureD=2,p=0,dragY=0,gripY=0,gesture=null,frame=0,settling=false,sourceOpen=false;
-  let renderer=null;
+  let renderer=null,textureDirty=true,pullSpeed=0;
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
-  // Source text remains here for future director-only revisions.
-  const letter = [
+  // Jinx's locked rejection letter, December 24. Exactly two printed faces.
+  // The English is retained here for editing; only Veshian appears on screen.
+  const pageOne=[
     'EXECUTIVE OFFICE OF THE PRESIDENT',
     'Washington, D.C.',
     'Dear Mr… Jinx:',
-    'After an unnecessarily thorough review of your hand-drawn application, alongside the ENTIRE Tesla selection committee, we have unanimously determined that you are clearly not the individual humanity wishes to represent us during first contact.',
-    'Your recommendation to install a window that could be cracked open during flight “for fun” has been forwarded to our engineering department, where it remains a source of considerable amusement.',
+    'Following an unusually concerning review of your hand-drawn application, the entire Tesla selection committee has unanimously voted against your participation in our forthcoming interplanetary relocation initiative.',
+    'Considering that this expedition may represent humanity’s only opportunity to make a favorable first impression, we have determined that your inclusion would constitute an unnecessary diplomatic risk.',
+    'We are attempting to establish contact with intelligent life, Mr. Jinx. Not give it a reason to reconsider.',
+    'Your recommendation that spacecraft windows be capable of opening has been forwarded to our engineering department for recreational purposes.',
     'Furthermore, your artificial intelligence assistant’s repeated assurances that you were “getting closer” do not constitute professional references.',
-    'We regret to inform you that your prospective seat aboard our private spacecraft has since been procured by your intended cabin-mate, Ms. Taylor Swift, on behalf of her dog.',
-    'The dog was neither consulted nor informed of the mission and has still demonstrated a greater understanding of its incredibly simplistic objectives.',
-    'Your application has therefore been denied indefinitely, retroactively, and on behalf of several planets we have yet to discover.',
-    'You have been predesignated for extensive terrestrial duties within the Department of Human Resources, Division of Miscellaneous Labor.',
-    'We appreciate your enthusiasm for leaving Earth. Frankly, our enthusiasm for your departure initially exceeded your own.',
-    'Please refrain from reapplying… particularly in crayon.',
-    'Remember, not all who seek enlightenment find it. Some are simply asked to remain seated.',
-    'Sincerely,',
+    'Your prospective seat has since been awarded to Taylor Swift’s dog.',
+    'Despite its limited vocabulary and tendency to lick itself in public, the committee considers the animal a more appropriate representative of human civilization.'
+  ];
+  const pageTwo=[
+    'In the event that the dog becomes unable to attend, its seat will remain unoccupied.',
+    'We cannot reach that decision any more unanimously than we already have.',
+    'Regarding your concerns about Earth’s deteriorating condition, we would like to remind you that relocation is a privilege, not a survival guarantee.',
+    'Your permanent assignment to Earth has been approved by several distinguished individuals who themselves will not be remaining on Earth.',
+    'Should extraterrestrial civilization inquire about the remaining population, we have elected to omit certain details.',
+    'You are among those details.',
+    'Please refrain from submitting further applications, particularly in crayon.',
+    'We wish you all the best in your remaining time on Earth.',
+    'Respectfully,',
     'Director of Interplanetary Personnel',
     'Executive Office of the President'
   ];
-
   // Reuse the canonical A–Z glyph table, including every dot. No new alphabet.
   veshMarkup('');
   const glyphs = veshMarkup.glyphs;
   const forms = Object.fromEntries(Object.entries(glyphs).map(([key,[path,dots]]) =>
     [key,{path:new Path2D(path),dots}]));
-  // Lay out actual letter-sized glyphs on the reverse of the sheet.
+  // Lay out both letter-sized faces in the same canonical Veshian alphabet.
   // Word-wrap before painting, keeping the letter unbroken and readable.
-  function paintVerso() {
+  function paintLetter(canvas,ink,letter,headed) {
     textureD=Math.min(2.5,Math.max(1.5,D));
-    texture.width=Math.ceil(W*textureD); texture.height=Math.ceil(H*textureD);
+    canvas.width=Math.ceil(W*textureD); canvas.height=Math.ceil(H*textureD);
     ink.setTransform(textureD,0,0,textureD,0,0);
     ink.fillStyle='#080808';ink.fillRect(0,0,W,H);
     const marginX=Math.max(16,W*.052);
@@ -6612,15 +6621,15 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
         const words=letter[i].split(' ');let line='';
         for (const word of words) {
           const next=line?line+' '+word:word;
-          if (line && measure(next,size)>avail) {rows.push({line,y,heading:i===0});y+=size*1.13;line=word;}
+          if (line && measure(next,size)>avail) {rows.push({line,y,heading:headed&&i===0});y+=size*1.13;line=word;}
           else line=next;
         }
-        if(line){rows.push({line,y,heading:i===0});y+=size*1.13;}
-        y+=size*(i===0||i===14?.12:.29);
+        if(line){rows.push({line,y,heading:headed&&i===0});y+=size*1.13;}
+        y+=size*(headed&&i===0?.15:.52);
       }
       return {rows,height:y};
     }
-    let size=Math.min(19,W*.041), laid=layout(size);
+    let size=Math.min(23,W*.049), laid=layout(size);
     while(laid.height>vertical && size>5){size-=.2;laid=layout(size);}
     const yStart=marginY+Math.max(0,(vertical-laid.height)/2);
     for(const row of laid.rows) {
@@ -6697,128 +6706,179 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
     if(W!==w||H!==h||D!==d||!texture.width){
       W=w;H=h;D=d;
       sheet.width=Math.ceil(W*D);sheet.height=Math.ceil(H*D);
-      paintVerso();
-
+      paintLetter(recto,rectoInk,pageOne,true);paintLetter(texture,ink,pageTwo,false);
+      composite.width=front.width=Math.ceil(W*textureD);
+      composite.height=front.height=Math.ceil(H*textureD);textureDirty=true;
     }
   }
 
-  // The stationary part of the page NEVER translates. A cylindrical fold
-  // advances from right to left, rolling material around its own crease.
-  // The far edge displacement is exactly the pull distance until release;
-  // the remainder of the turn settles beyond the left edge.
-  const PAGE_TRAVEL=2.18;
-  function geometry(progress,dy,gy,w,h) {
-    const q=clamp(progress),d=w*PAGE_TRAVEL*q;
-    const a=clamp((gy/h-.5)*.60-dy/Math.max(w*.42,d)*.58,-.32,.32)
-      *Math.pow(Math.sin(Math.PI*q),.65);
-    const nx=Math.cos(a),ny=Math.sin(a);
-    const radius=Math.max(0,Math.min(w*(.047+.046*Math.sin(Math.PI*Math.min(1,d/w))),d/Math.PI,w*(1-q)*.70));
-    const arc=Math.PI*radius;
-    const hinge=w*nx+gy*ny-(d+arc)/2;
-    function projected(s) {
-      const t=s-hinge;
-      if(t<=0)return s;
-      if(t<arc&&radius>.001)return hinge+radius*Math.sin(t/radius);
-      return hinge+arc-t;
+  // Each horizontal fibre is pinned to the book's left spine. The curl
+  // consumes its free length from right to left; no page-wide translation,
+  // rotation or floating rectangle. The finger selects which fibres turn
+  // first. Each fibre bends around its own radius, making a conical/tapered
+  // corner instead of a rigid cylinder. At u=0, position is ALWAYS (0,y,0).
+  const PAGE_TRAVEL=2;
+  function makeGeometry(progress,dy,gy,velocity,w,h){
+    const q=clamp(progress),travel=2*w*q;
+    const direction=clamp((.5-gy/h)*1.55+dy/h*2.1,-.88,.88);
+    const envelope=Math.min(1,q*11,(1-q)*11);
+    const sweep=direction*envelope;
+    function row(y){
+      const distance=clamp(travel+sweep*(gy-y),0,2*w);
+      // Large soft curl when dragged slowly; a tighter spring on a flick.
+      const soft=1-.27*clamp(velocity/1.5);
+      const radius=Math.max(0,Math.min(w*(.052+.076*Math.sin(Math.PI*distance/(2*w)))*soft,distance/Math.PI,(2*w-distance)/Math.PI*.96));
+      const arc=radius*Math.PI,hinge=clamp(w-(distance+arc)/2,0,w);
+      return {y,hinge,radius,arc};
     }
-    return {nx,ny,hinge,radius,arc,projected};
-  }
-  // Clip a real rectangle by a pair of parallel lines in MATERIAL space.
-  // This gives each band its exact irregular edge even for diagonal turns.
-  function half(poly,nx,ny,limit,greater) {
-    const result=[];
-    if(!poly.length)return result;
-    const dist=p=>((p[0]*nx+p[1]*ny)-limit)*(greater?1:-1);
-    let a=poly[poly.length-1],da=dist(a);
-    for(const b of poly){
-      const db=dist(b);
-      if((da>=0)!==(db>=0)){
-        const f=da/(da-db);
-        result.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
+    function point(r,u){
+      const x=u*w,t=x-r.hinge;
+      if(x===0||t<=0)return {x,y:r.y,z:0,angle:0,u,v:r.y/h};
+      let angle,z,X;
+      if(r.radius>.0001&&t<r.arc){
+        angle=t/r.radius;
+        X=r.hinge+r.radius*Math.sin(angle);
+        z=r.radius*(1-Math.cos(angle));
+      }else{
+        angle=Math.PI;X=r.hinge+r.arc-t;z=2*r.radius;
       }
-      if(db>=0)result.push(b);
-      a=b;da=db;
+      // A selected right-hand corner follows the vertical component too.
+      // The offset and projection are zero at the binding and on flat paper.
+      const bend=Math.sin(angle/2);
+      const corner=dy*Math.pow(u,1.28)*bend*envelope*.76;
+      const perspective=1+z/(w*5.5);
+      return {x:X*perspective,y:h/2+(r.y+corner-h/2)*perspective,z,angle,u,v:r.y/h};
     }
-    return result;
+    return {q,row,point,fade:smooth(q/.15)*smooth((1-q)/.10)};
   }
-  function rect(){return [[0,0],[W,0],[W,H],[0,H]];}
-  // Original, live Station remains visible beneath the unturned portion.
-  // Only the area beyond the physical crease reveals the next page.
-  function reveal(g) {
-    const poly=half(rect(),g.nx,g.ny,g.hinge,true);
-    peep.style.clipPath=poly.length>=3
-      ?'polygon('+poly.map(([x,y])=>x.toFixed(2)+'px '+y.toFixed(2)+'px').join(',')+')'
-      :'polygon(100% 0,100% 0,100% 100%)';
+  // Adaptive material columns: the flat stationary portion, actual bend,
+  // and turned-through portion have separate subdivisions. All triangles
+  // carry the original material UVs, so the lettering IS part of the paper.
+  function mesh(g,rows,flat,bend,tail){
+    const cols=flat+bend+tail,verts=[];
+    for(let j=0;j<=rows;j++){
+      const r=g.row(H*j/rows);
+      for(let i=0;i<=cols;i++){
+        let x;
+        if(i<=flat)x=r.hinge*i/flat;
+        else if(i<=flat+bend)x=r.hinge+r.arc*(i-flat)/bend;
+        else x=r.hinge+r.arc+(W-r.hinge-r.arc)*(i-flat-bend)/tail;
+        verts.push(g.point(r,clamp(x/W)));
+      }
+    }
+    return {verts,cols,rows,flat,bend};
   }
+  function makeGL(){
+    let gl;
+    try{gl=sheet.getContext('webgl',{alpha:true,antialias:true,depth:true,premultipliedAlpha:true});}catch(_){}
+    if(!gl)return null;
+    const vs='attribute vec3 aPosition;attribute vec2 aUV;attribute float aAngle;varying vec2 vUV;varying float vAngle;void main(){gl_Position=vec4(aPosition,1.0);vUV=aUV;vAngle=aAngle;}';
+    const fs='precision mediump float;uniform sampler2D uStation;uniform sampler2D uRecto;uniform sampler2D uVerso;uniform float uFade;varying vec2 vUV;varying float vAngle;void main(){vec3 c=gl_FrontFacing?mix(texture2D(uStation,vUV).rgb,texture2D(uRecto,vUV).rgb,uFade):texture2D(uVerso,vec2(1.0-vUV.x,vUV.y)).rgb;float b=max(0.0,sin(vAngle));float sheen=pow(b,3.0);gl_FragColor=vec4(c*(1.0-.35*b)+vec3(.145*sheen),1.0);}';
+    function compile(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+    try{
+      const program=gl.createProgram();
+      gl.attachShader(program,compile(gl.VERTEX_SHADER,vs));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
+      const rows=32,flat=6,bend=36,tail=12,cols=flat+bend+tail;
+      const vertices=new Float32Array((rows+1)*(cols+1)*6),indices=new Uint16Array(rows*cols*6);
+      for(let j=0,k=0;j<rows;j++)for(let i=0;i<cols;i++){
+        const a=j*(cols+1)+i,b=a+cols+1;indices.set([a,b,a+1,a+1,b,b+1],k);k+=6;
+      }
+      const vb=gl.createBuffer(),ib=gl.createBuffer(),textures=[gl.createTexture(),gl.createTexture(),gl.createTexture()];
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+      const attribs=[['aPosition',3,0],['aUV',2,12],['aAngle',1,20]].map(([n,k,o])=>[gl.getAttribLocation(program,n),k,o]);
+      const fade=gl.getUniformLocation(program,'uFade');
+      gl.useProgram(program);
+      for(const [i,name] of ['uStation','uRecto','uVerso'].entries())gl.uniform1i(gl.getUniformLocation(program,name),i);
+      function upload(){
+        [front,recto,texture].forEach((src,i)=>{
+          gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
+        });
+      }
+      return {type:'webgl',draw(g){
+        if(gl.isContextLost())throw new Error('paper graphics context lost');
+        const {verts}=mesh(g,rows,flat,bend,tail);
+        let i=0;
+        for(const m of verts){vertices.set([2*m.x/W-1,1-2*m.y/H,-m.z/W,m.u,m.v,m.angle],i);i+=6;}
+        gl.viewport(0,0,sheet.width,sheet.height);gl.clearColor(0,0,0,0);gl.clearDepth(1);
+        gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        gl.useProgram(program);if(textureDirty){upload();textureDirty=false;}
+        gl.uniform1f(fade,g.fade);
+        gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.DYNAMIC_DRAW);
+        for(const [loc,n,o] of attribs){gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,24,o);}
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+      }};
+    }catch(_){return null;}
+  }
+  // Canvas fallback uses the very same bound mesh (not a CSS slide). The
+  // unbent region uses one fixed polygon; only the curved material is tiled.
   function make2D(){
-    const c=sheet.getContext('2d',{alpha:true});
-    if(!c)return null;
-    function path(poly){
-      c.beginPath();c.moveTo(poly[0][0],poly[0][1]);
-      for(let i=1;i<poly.length;i++)c.lineTo(poly[i][0],poly[i][1]);
-      c.closePath();
+    let c=sheet.getContext('2d');
+    if(!c){
+      const old=sheet;sheet=makeSheet();sheet.width=Math.ceil(W*D);sheet.height=Math.ceil(H*D);sheet.hidden=old.hidden;old.remove();c=sheet.getContext('2d');
     }
-    return {draw(g){
+    if(!c)return null;
+    function path(points){
+      c.beginPath();c.moveTo(points[0].x,points[0].y);
+      for(let i=1;i<points.length;i++)c.lineTo(points[i].x,points[i].y);c.closePath();
+    }
+    function tri(a,b,d){
+      const cross=(b.x-a.x)*(d.y-a.y)-(b.y-a.y)*(d.x-a.x);
+      if(Math.abs(cross)<.018)return;
+      const rev=cross<0,src=rev?texture:composite;
+      const ax=(rev?1-a.u:a.u)*W,ay=a.v*H,bx=(rev?1-b.u:b.u)*W,by=b.v*H,dx=(rev?1-d.u:d.u)*W,dy=d.v*H;
+      const u=bx-ax,v=by-ay,s=dx-ax,t=dy-ay,den=u*t-v*s;
+      if(Math.abs(den)<.0001)return;
+      const X=b.x-a.x,Y=b.y-a.y,Z=d.x-a.x,Q=d.y-a.y;
+      const A=(X*t-Z*v)/den,C=(Z*u-X*s)/den,B=(Y*t-Q*v)/den,E=(Q*u-Y*s)/den;
+      const tx=a.x-A*ax-C*ay,ty=a.y-B*ax-E*ay;
+      c.save();c.setTransform(D,0,0,D,0,0);
+      // Small overlap keeps antialiasing hairlines from appearing between
+      // adjacent micro-triangles. Source coordinates themselves never drift.
+      const cx=(a.x+b.x+d.x)/3,cy=(a.y+b.y+d.y)/3;
+      const expand=m=>{const f=.55/Math.max(.55,Math.hypot(m.x-cx,m.y-cy));return{x:m.x+(m.x-cx)*f,y:m.y+(m.y-cy)*f};};
+      path([expand(a),expand(b),expand(d)]);c.clip();
+      c.setTransform(D*A,D*B,D*C,D*E,D*tx,D*ty);
+      const sx=Math.max(0,Math.min(ax,bx,dx)-1),sy=Math.max(0,Math.min(ay,by,dy)-1);
+      const ex=Math.min(W,Math.max(ax,bx,dx)+1),ey=Math.min(H,Math.max(ay,by,dy)+1);
+      if(ex>sx&&ey>sy)c.drawImage(src,sx*src.width/W,sy*src.height/H,(ex-sx)*src.width/W,(ey-sy)*src.height/H,sx,sy,ex-sx,ey-sy);
+      const bend=Math.max(0,Math.sin((a.angle+b.angle+d.angle)/3));
+      if(bend>.02){c.fillStyle='rgba(0,0,0,'+(.35*bend)+')';c.fillRect(0,0,W,H);c.fillStyle='rgba(200,200,200,'+(.185*Math.pow(bend,3))+')';c.fillRect(0,0,W,H);}
+      c.restore();
+    }
+    return {type:'canvas2d',draw(g){
+      compositeInk.setTransform(1,0,0,1,0,0);compositeInk.globalAlpha=1;
+      compositeInk.drawImage(front,0,0);compositeInk.globalAlpha=g.fade;compositeInk.drawImage(recto,0,0);compositeInk.globalAlpha=1;
       c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
-      const {nx,ny,hinge,radius,arc,projected}=g;
-      const base=rect(),dots=base.map(([x,y])=>x*nx+y*ny);
-      const min=Math.min(...dots),max=Math.max(...dots);
-      if(hinge>=max)return;
-      c.imageSmoothingEnabled=true;
-      // The world-space fold is transformed per band, not CSS-rotated.
-      // The visible reverse is mirrored in MATERIAL space so that the
-      // physical reflection puts the script in its correct reading order.
-      function band(lo,hi,reverse,midAngle,flat=false){
-        const s0=Math.max(lo,min),s1=Math.min(hi,max);
-        if(s1-s0<.001)return;
-        const f0=projected(s0),f1=projected(s1);
-        const slope=(f1-f0)/(s1-s0);
-        if(Math.abs(slope)<.0001)return;
-        const offset=f0-slope*s0;
-        const xx=1+(slope-1)*nx*nx,xy=(slope-1)*nx*ny,yy=1+(slope-1)*ny*ny;
-        const tx=nx*offset,ty=ny*offset;
-        // Overlap by a fraction of a CSS pixel to suppress antialias seams.
-        const poly=half(half(base,nx,ny,s0-.28,true),nx,ny,s1+.28,false);
-        if(poly.length<3)return;
-        c.save();c.setTransform(D*xx,D*xy,D*xy,D*yy,D*tx,D*ty);
-        path(poly);c.clip();
-        // Crop the upload to this material band. This avoids repainting a
-        // whole high-DPI page for every narrow fold strip on a mobile GPU.
-        const src=reverse?texture:front;
-        const xs=poly.map(pt=>reverse?W-pt[0]:pt[0]),ys=poly.map(pt=>pt[1]);
-        const sx=Math.max(0,Math.min(...xs)-1),sy=Math.max(0,Math.min(...ys)-1);
-        const ex=Math.min(W,Math.max(...xs)+1),ey=Math.min(H,Math.max(...ys)+1);
-        c.save();
-        if(reverse){c.translate(W,0);c.scale(-1,1);}
-        c.drawImage(src,sx*src.width/W,sy*src.height/H,(ex-sx)*src.width/W,(ey-sy)*src.height/H,sx,sy,ex-sx,ey-sy);
-        c.restore();
-        if(!flat){
-          const curve=Math.sin(midAngle);
-          const lift=Math.pow(Math.max(0,curve),2.5);
-          c.fillStyle='rgba(0,0,0,'+(.31*curve)+')';c.fillRect(0,0,W,H);
-          c.fillStyle='rgba(165,165,165,'+(.19*lift)+')';c.fillRect(0,0,W,H);
-        }
-        c.restore();
+      const {verts,cols,rows,flat}=mesh(g,12,1,22,3);
+      const points=[{x:0,y:0}];
+      for(let j=0;j<=rows;j++)points.push(verts[j*(cols+1)+flat]);
+      points.push({x:0,y:H});
+      c.save();path(points);c.clip();c.drawImage(composite,0,0,W,H);c.restore();
+      const list=[];
+      for(let j=0;j<rows;j++)for(let i=flat;i<cols;i++){
+        const a=verts[j*(cols+1)+i],b=verts[j*(cols+1)+i+1],d=verts[(j+1)*(cols+1)+i],e=verts[(j+1)*(cols+1)+i+1];
+        list.push([a,b,d],[b,e,d]);
       }
-      // The curl rises continuously, then its reverse lies above the
-      // stationary front. Draw in physical height order. The pi/2 boundary
-      // is included exactly so a strip cannot accidentally flip its ink.
-      if(radius>.01){
-        const steps=36;
-        for(let i=0;i<steps;i++){
-          const lo=hinge+arc*i/steps,hi=hinge+arc*(i+1)/steps;
-          band(lo,hi,i>=steps/2,Math.PI*(i+.5)/steps);
-        }
-      }
-      band(hinge+arc,max,true,Math.PI,true);
+      list.sort((a,b)=>(a[0].z+a[1].z+a[2].z)-(b[0].z+b[1].z+b[2].z));
+      for(const t of list)tri(...t);
+      textureDirty=false;
     }};
   }
-  function ensureRenderer(){if(!renderer)renderer=make2D();return !!renderer;}
+  function ensureRenderer(){if(!renderer)renderer=makeGL()||make2D();return !!renderer;}
   function draw(){
     if(!renderer)return false;
-    const g=geometry(p,dragY,gripY,W,H);
-    try{renderer.draw(g);reveal(g);return true;}
-    catch(_){renderer=null;finish(sourceOpen);return false;}
+    const g=makeGeometry(p,dragY,gripY,pullSpeed,W,H);
+    try{renderer.draw(g);return true;}
+    catch(_){
+      if(renderer.type==='webgl')try{renderer=make2D();if(renderer){renderer.draw(g);return true;}}catch(_){}
+      renderer=null;finish(sourceOpen);return false;
+    }
   }
   function scheduleDraw(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw();});}
 
@@ -6831,10 +6891,10 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
   function settle(open){
     if(frame)cancelAnimationFrame(frame);frame=0;gesture=null;settling=true;
     const from=p,to=open?1:0,start=performance.now(),initialY=dragY;
-    const duration=230+Math.abs(to-from)*440;
+    const duration=220+Math.abs(to-from)*480;
     function step(now){
       const t=clamp((now-start)/duration),ease=1-Math.pow(1-t,3);
-      p=from+(to-from)*ease;dragY=initialY*(1-ease);
+      p=from+(to-from)*ease;dragY=initialY*(1-ease);pullSpeed*=.91;
       if(!draw())return;
       if(t<1)frame=requestAnimationFrame(step);else finish(open);
     }
@@ -6856,7 +6916,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
     // do not create textures or initialize a graphics context.
     sourceOpen=ok.reverse;
     gesture={id,kind,reverse:ok.reverse,x,y,lastX:x,lastT:performance.now(),velocity:0,started:false};
-    p=ok.reverse?1:0;gripY=y;dragY=0;
+    p=ok.reverse?1:0;gripY=y;dragY=0;pullSpeed=0;
     return true;
   }
   function move(x,y,id,kind){
@@ -6872,12 +6932,12 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
       try{
         measureSheet();
         if(!ensureRenderer()){gesture=null;return false;}
-        paintFront();gripY=clamp(g.y,0,H);
+        paintFront();textureDirty=true;gripY=clamp(g.y,0,H);
       }catch(_){gesture=null;renderer=null;return false;}
       g.started=true;
     }
     const now=performance.now(),dt=Math.max(1,now-g.lastT);
-    g.velocity=(g.lastX-x)/dt;
+    g.velocity=(g.lastX-x)/dt;pullSpeed=pullSpeed*.65+Math.min(2.3,Math.abs(g.velocity))*.35;
     g.lastX=x;g.lastT=now;
     // A horizontal swipe anywhere in empty space. Dragging backward is
     // continuous: the same material points return the way they came.
@@ -6886,7 +6946,7 @@ if (rejectionClose) rejectionClose.addEventListener("click", () => {
     if(first){
       sheet.hidden=false;
       if(!draw()){finish(sourceOpen);return false;}
-      peep.hidden=false;
+      peep.style.removeProperty('clip-path');peep.hidden=false;
       peep.classList.add('c17-book-turning');
       root.classList.add('c17-book-active');
     }else scheduleDraw();
