@@ -2489,7 +2489,7 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R9: fixed celestial coordinates, hidden pinch gates, continuous local terrain.
+    // Infinity Wall R10: continuous terrain, abandoned sanctuary, emerald iris and original drawing.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
     let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0, terrainSettle=0;
     const blackDepth=1.45;
@@ -2532,7 +2532,220 @@ function c17OpenDrawingWall() {
     }
     // INFINITY WALL DISCOVERY MAP — edit these two normalized atlas coordinates to relocate the next hidden gate.
     // This spot is cooled basalt beside a fork in the incandescent fracture, NOT tied to screen pixels.
-    const surfaceSite={u:710/1536,v:391/768,reach:.105,maxZoom:12};
+    const surfaceSite={u:710/1536,v:391/768,reach:.185,maxZoom:12};
+    // INFINITY R10 — The ruined sanctuary, living emerald, and Princess's doorway.
+    // Images are independent assets, not additional full-screen HTML or navigation pages.
+    const ritualSite={u:surfaceSite.u,v:surfaceSite.v,spanX:20,spanY:30,gemX:510/1024,gemY:716/1536};
+    const houseSpec={w:1152,h:1340,door:[[439,753],[449,741],[563,732],[576,741],[571,769],[563,791],[567,955],[566,991],[555,1000],[540,992],[457,985],[443,979],[451,936],[440,911],[438,875],[435,831],[439,789]],hinge:567,centerY:865,leaf:{x:430,y:725,w:153,h:285}};
+    let ritualImage=null,ritualPixels=null,houseImage=null,housePage=null,doorLeaf=null,irisArt=null;
+    function prepareJourneyAssets(){
+      if(!ritualImage){
+        const map=new Image();ritualImage=map;map.decoding='async';
+        map.onload=()=>{
+          if(ritualImage!==map||!infinity)return;
+          try{
+            const c=document.createElement('canvas');c.width=map.naturalWidth;c.height=map.naturalHeight;
+            const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(map,0,0);
+            ritualPixels={w:c.width,h:c.height,data:ctx.getImageData(0,0,c.width,c.height).data};
+            c.width=c.height=1;requestInfinityPaint();
+          }catch(e){console.warn('Infinity ritual texture unavailable',e);}
+        };
+        map.onerror=()=>console.warn('Infinity ritual asset missing: Wall.Infinity.Ritual.PNG');
+        map.src='Wall.Infinity.Ritual.PNG';
+      }
+      if(!houseImage){
+        const im=new Image();houseImage=im;im.decoding='async';
+        im.onload=()=>{if(houseImage===im&&infinity){try{buildHouseLayers(im);requestInfinityPaint();}catch(e){console.warn('Infinity drawing unavailable',e);}}};
+        im.onerror=()=>console.warn('Infinity house asset missing: Wall.Infinity.Charlotte.JPG');
+        im.src='Wall.Infinity.Charlotte.JPG';
+      }
+    }
+    function disposeJourneyAssets(){
+      if(ritualImage){ritualImage.onload=ritualImage.onerror=null;ritualImage.removeAttribute('src');}
+      if(houseImage){houseImage.onload=houseImage.onerror=null;houseImage.removeAttribute('src');}
+      for(const c of [housePage,doorLeaf,irisArt])if(c){c.width=c.height=1;}
+      ritualImage=ritualPixels=houseImage=housePage=doorLeaf=irisArt=null;
+    }
+    function polygonPath(ctx,points){
+      ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
+      for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+      ctx.closePath();
+    }
+    function buildHouseLayers(im){
+      // The original photo is drawn verbatim. Only the photographed background outside
+      // the paper is masked. The blue leaf, including her drawn handle, is extracted
+      // from the same exact image; nothing is redrawn or reinterpreted.
+      const page=document.createElement('canvas');page.width=houseSpec.w;page.height=houseSpec.h;
+      const c=page.getContext('2d');
+      c.save();polygonPath(c,[[0,0],[1152,0],[1083,1340],[0,1340]]);c.clip();
+      c.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,0,0,1152,1536);c.restore();
+      const b=houseSpec.leaf,leaf=document.createElement('canvas');leaf.width=b.w;leaf.height=b.h;
+      const lc=leaf.getContext('2d');
+      lc.translate(-b.x,-b.y);polygonPath(lc,houseSpec.door);lc.clip();lc.drawImage(page,0,0);
+      housePage=page;doorLeaf=leaf;
+    }
+    function buildIrisArt(){
+      if(irisArt)return irisArt;
+      const n=1024,c=document.createElement('canvas');c.width=c.height=n;const ctx=c.getContext('2d');
+      ctx.translate(n/2,n/2);const r=498,inner=r*.265;
+      const grad=ctx.createRadialGradient(0,0,inner*.84,0,0,r);
+      grad.addColorStop(0,'#020905');grad.addColorStop(.10,'#0c351a');grad.addColorStop(.27,'#21613b');
+      grad.addColorStop(.55,'#0b421d');grad.addColorStop(.78,'#176732');grad.addColorStop(.93,'#10391d');grad.addColorStop(1,'#010805');
+      ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+      let seed=171711;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      const point=(a,b)=>[Math.cos(a)*b,Math.sin(a)*b];
+      ctx.save();ctx.beginPath();ctx.arc(0,0,r-1,0,Math.PI*2);ctx.clip();ctx.lineCap='round';
+      // Repeated seeded branching filaments form the irregular woven iris. Fine white
+      // and mint strands sit above deep green radial fibres, rather than an icon or mask.
+      for(let i=0;i<1500;i++){
+        const a=i/1500*Math.PI*2+(rnd()-.5)*.03,bend=(rnd()-.5)*.29;
+        const st=inner+(rnd()-.5)*20,en=r*(.80+rnd()*.19);
+        const p0=point(a,st),p1=point(a+bend*.7,st+(en-st)*.28),p2=point(a-bend*.35,st+(en-st)*.64),p3=point(a+bend*.25,en);
+        const lum=rnd();ctx.strokeStyle=lum>.93?'rgba(221,255,238,.67)':lum>.69?'rgba(128,235,172,.48)':lum>.35?'rgba(30,163,79,.52)':'rgba(0,21,9,.72)';
+        ctx.lineWidth=.48+rnd()*2.4;ctx.beginPath();ctx.moveTo(...p0);ctx.bezierCurveTo(...p1,...p2,...p3);ctx.stroke();
+      }
+      // Lace-like interlaced loops at the collarette and outer iris.
+      for(let i=0;i<640;i++){
+        const a=rnd()*Math.PI*2,rr=inner+35+rnd()*(r-inner-67),span=.018+rnd()*.11;
+        const p0=point(a,rr),p1=point(a+span*.4,rr-9-rnd()*26),p2=point(a+span*.7,rr+9+rnd()*23),p3=point(a+span,rr+3);
+        ctx.strokeStyle=rnd()>.81?'rgba(218,255,235,.68)':'rgba(82,224,140,.38)';ctx.lineWidth=.45+rnd()*1.8;
+        ctx.beginPath();ctx.moveTo(...p0);ctx.bezierCurveTo(...p1,...p2,...p3);ctx.stroke();
+      }
+      ctx.restore();
+      const pupilEdge=ctx.createRadialGradient(0,0,inner*.80,0,0,inner*1.22);
+      pupilEdge.addColorStop(0,'#000000');pupilEdge.addColorStop(.67,'#000000');pupilEdge.addColorStop(.86,'rgba(0,12,5,.7)');pupilEdge.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=pupilEdge;ctx.beginPath();ctx.arc(0,0,inner*1.22,0,Math.PI*2);ctx.fill();
+      irisArt=c;return c;
+    }
+    function drawIris(ctx,x,y,r,angle,alpha){
+      if(alpha<=0||r<=0||!Number.isFinite(r))return;
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=alpha;
+      // The outer green light is feathered into the original gemstone/black space.
+      const halo=ctx.createRadialGradient(0,0,r*.78,0,0,r*1.17);
+      halo.addColorStop(0,'rgba(0,36,12,0)');halo.addColorStop(.48,'rgba(5,124,37,.36)');halo.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,r*1.17,0,Math.PI*2);ctx.fill();
+      ctx.drawImage(buildIrisArt(),-r,-r,r*2,r*2);ctx.restore();
+    }
+    function localGem(l){
+      const base=surfacePin(l.planet,l.w,l.h);if(!base)return null;
+      return {x:base.x*l.zoom+l.tx,y:base.y*l.zoom+l.ty};
+    }
+    function gemRadius(l){
+      const g=planetGeometry(l.planet,l.w,l.h),density=l.planet.size/2/(g.k*(g.distance-1))*2*Math.PI/1536;
+      return clamp(density*l.zoom*.185,8,38);
+    }
+    function startEmerald(l,w,h){
+      const pos=localGem(l);if(!pos||!ritualPixels)return null;
+      const r=gemRadius(l);
+      return {kind:'iris',base:{...l},origin:{...pos},x:pos.x,y:pos.y,r0:r,z:1,limit:Math.max(1.1,Math.max(w,h)*1.02/r)};
+    }
+    function renderIrisJourney(ctx,j,w,h){
+      const t=Math.log(j.z),r=j.r0*j.z,a=smooth((t-.015)/.77);
+      ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+      const baseAlpha=1-smooth((t-.5)/1.4);
+      if(baseAlpha>.001){
+        const l={...j.base,zoom:j.base.zoom*j.z,tx:j.x+(j.base.tx-j.origin.x)*j.z,ty:j.y+(j.base.ty-j.origin.y)*j.z};
+        ctx.globalAlpha=baseAlpha;renderNearWorld(ctx,l.planet,w,h,l);ctx.globalAlpha=1;
+      }
+      drawIris(ctx,j.x,j.y,r,.72*t+.1*Math.sin(t*2),a);
+    }
+    function houseWidth(j){return j.baseW*j.z;}
+    function photoTransform(j){const width=houseWidth(j),s=width/houseSpec.w;return {s,left:j.x-width/2,top:j.y-houseSpec.h*s/2};}
+    function photoPoint(j,x,y){const t=photoTransform(j);return {x:t.left+x*t.s,y:t.top+y*t.s};}
+    function pointInDoor(j,x,y){
+      const tr=photoTransform(j),px=(x-tr.left)/tr.s,py=(y-tr.top)/tr.s;
+      let inside=false;const a=houseSpec.door;
+      for(let i=0,k=a.length-1;i<a.length;k=i++){
+        const p=a[i],q=a[k];if((p[1]>py)!==(q[1]>py)&&px<(q[0]-p[0])*(py-p[1])/(q[1]-p[1])+p[0])inside=!inside;
+      }
+      return inside;
+    }
+    function renderHousePage(ctx,j,opening=0){
+      if(!housePage)return;
+      const tr=photoTransform(j);
+      ctx.save();ctx.translate(tr.left,tr.top);ctx.scale(tr.s,tr.s);ctx.drawImage(housePage,0,0);
+      if(opening>.00001&&doorLeaf){
+        // The black doorway stays in the exact original footprint. The leaf swings
+        // inward on the right-hand hinge; its original marker and handle move together.
+        ctx.save();polygonPath(ctx,houseSpec.door);ctx.clip();ctx.fillStyle='#000';ctx.fillRect(houseSpec.leaf.x,houseSpec.leaf.y,houseSpec.leaf.w,houseSpec.leaf.h);
+        const theta=opening*Math.PI*.485,cos=Math.cos(theta),sin=Math.sin(theta),b=houseSpec.leaf,hx=houseSpec.hinge,cy=houseSpec.centerY;
+        const n=32,step=b.w/n;
+        for(let i=0;i<n;i++){
+          const sx=i*step,sx1=(i+1)*step,wx=b.x+sx,wx1=b.x+sx1;
+          const project=x=>hx+(x-hx)*cos/(1+Math.abs(x-hx)/b.w*.34*sin);
+          const dx=project(wx),dx1=project(wx1),k=1/(1+Math.abs((wx+wx1)/2-hx)/b.w*.40*sin);
+          ctx.drawImage(doorLeaf,sx,0,Math.min(step+.45,b.w-sx),b.h,dx,cy+(b.y-cy)*k,Math.max(.02,dx1-dx+.22),b.h*k);
+        }
+        if(opening>.15){
+          const edge=ctx.createLinearGradient(hx-45,0,hx,0);edge.addColorStop(0,'rgba(0,0,0,0)');edge.addColorStop(1,'rgba(0,0,0,.30)');
+          ctx.fillStyle=edge;ctx.fillRect(hx-45,b.y,45,b.h);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    function renderHouseJourney(ctx,j,w,h,doorFactor=1){
+      ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+      // A tiny real paper image becomes legible within the black pupil, while both
+      // the iris and drawing expand from the exact same anchor with the pinch.
+      const t=Math.log(j.z),p=j.parent;
+      if(p&&j.z<3.8){
+        const r=p.r0*p.z*j.z;
+        drawIris(ctx,j.x,j.y,r,.72*Math.log(p.z)+.1*Math.sin(Math.log(p.z)*2),1-smooth((j.z-2.1)/1.7));
+      }
+      ctx.globalAlpha=smooth((t-.035)/.75);
+      renderHousePage(ctx,j,smooth(Math.log(doorFactor)/Math.log(2.9)));
+      ctx.globalAlpha=1;
+    }
+    function renderJourney(ctx,w,h){
+      const j=infinity.journey;if(!j)return false;
+      if(j.kind==='iris')renderIrisJourney(ctx,j,w,h);
+      else if(j.kind==='house')renderHouseJourney(ctx,j,w,h);
+      else if(j.kind==='door'){
+        const hcam={...j.parent,z:j.parent.z*j.z,x:j.x,y:j.y};
+        renderHouseJourney(ctx,hcam,w,h,j.z);
+      }
+      return true;
+    }
+    function aimZoom(j,z,cx,cy,previousX,previousY){
+      const f=z/j.z;j.x=cx-(previousX-j.x)*f;j.y=cy-(previousY-j.y)*f;j.z=z;
+    }
+    function journeyPan(dx,dy,w,h){
+      const j=infinity.journey;if(!j)return;
+      j.x+=dx;j.y+=dy;
+      // Prevent accidentally dragging the entire stage irrecoverably out of reach.
+      const reach=j.kind==='iris'?j.r0*j.z:houseWidth(j.kind==='door'?{...j.parent,z:j.parent.z*j.z}:j);
+      j.x=clamp(j.x,-reach*.75,w+reach*.75);j.y=clamp(j.y,-reach*.9,h+reach*.9);
+    }
+    function shiftJourney(logRatio,cx,cy,previousX,previousY,w,h,pinch){
+      const j=infinity.journey;if(!j)return;
+      const old=j.z,z=clamp(old*Math.exp(logRatio),1,j.limit);
+      aimZoom(j,z,cx,cy,previousX,previousY);
+      if(logRatio<0&&z===1){
+        const remain=logRatio+Math.log(old);
+        if(j.kind==='iris'){
+          infinity.local={...j.base,tx:j.base.tx+j.x-j.origin.x,ty:j.base.ty+j.y-j.origin.y};
+          infinity.journey=null;
+          if(remain<0)shiftLocal(remain,cx,cy,cx,cy,w,h,false);
+        }else{
+          const p={...j.parent,x:j.x,y:j.y};infinity.journey=p;
+          if(remain<0)shiftJourney(remain,cx,cy,cx,cy,w,h,false);
+        }
+        return;
+      }
+      const rem=logRatio-Math.log(z/old);
+      if(rem<=.000001||!pinch)return;
+      if(j.kind==='iris'&&housePage){
+        const pr=j.r0*j.z*.265;
+        if(Math.hypot(cx-j.x,cy-j.y)>pr*.88)return;
+        const baseW=Math.max(16,Math.min(Math.min(w,h)*.17,pr*.8));
+        infinity.journey={kind:'house',parent:{...j},baseW,x:j.x,y:j.y,z:1,limit:Math.max(1.2,Math.min(w,h)*3.15/baseW)};
+      }else if(j.kind==='house'){
+        if(!pointInDoor(j,cx,cy))return;
+        infinity.journey={kind:'door',parent:{...j},x:j.x,y:j.y,z:1,limit:7.5};
+      }else return;
+      shiftJourney(rem,cx,cy,cx,cy,w,h,pinch);
+    }
     function planetMaxDepth(w,h){return blackDepth+Math.log(Math.max(1,Math.max(w,h)*2/galaxySites.lava.diameter));}
     function planetGeometry(p,w,h){
       const rotation=-.62+.38*smooth(p.travel/3.7);
@@ -2555,6 +2768,7 @@ function c17OpenDrawingWall() {
     }
     function panInfinity(dx,dy){
       if(!infinity||infinity.depth<blackDepth)return;
+      if(infinity.journey){journeyPan(dx,dy,view.clientWidth,view.clientHeight);requestInfinityPaint();return;}
       if(infinity.local){
         const l=infinity.local;l.tx+=dx;l.ty+=dy;
         limitLocal(l,view.clientWidth,view.clientHeight);settleTerrain();requestInfinityPaint();return;
@@ -2804,6 +3018,7 @@ function c17OpenDrawingWall() {
       }
       const pixels=near.pixels.data,map=ps.atlas.levels[0],data=map.data,mw=map.width,mh=map.height;
       const noise=ps.detail,reliefMap=ps.relief||(ps.relief=makeBasaltRelief()),dx=dw/cw,dy=dh/ch,inv=1/radius;
+      const ritual=ritualPixels,ritualVisibility=smooth((p.size-540)/420),ru=ritualSite.u*mw,rv=ritualSite.v*mh;
       // Detail resolves progressively at the density of the rays. It is absent at orbital distance.
       const density=radius/(k*(distance-1))*2*Math.PI/mw;
       const detail=smooth((density-.85)/2.7)*smooth((p.size-530)/210),f1=smooth((density-1.1)/2.2),f2=smooth((density-3.5)/7),f3=smooth((density-10)/18),f4=smooth((density-30)/45);
@@ -2816,6 +3031,27 @@ function c17OpenDrawingWall() {
           const nx=qx*along,ny=qy*along,nz=(distance*k2*r2+zz)/div;
           const ux=nx*cosR+nz*sinR,uz=nz*cosR-nx*sinR;
           const u=(Math.atan2(ux,uz)/(2*Math.PI)+.5)*mw,v=(.5-Math.asin(clamp(ny,-1,1))/Math.PI)*mh;
+          // The sanctuary is sampled in actual planet UV space, never overlaid at a
+          // fixed screen position. It grows with this same ray and remains anchored.
+          let artAlpha=0,artR=0,artG=0,artB=0;
+          if(ritual&&ritualVisibility>.001){
+            const au=(u-ru)/ritualSite.spanX+ritualSite.gemX,av=(v-rv)/ritualSite.spanY+ritualSite.gemY;
+            if(au>0&&au<1&&av>0&&av<1){
+              const fade=Math.min(au,av,1-au,1-av);
+              // Feather the outer boundary into the same existing volcanic rock and lava.
+              artAlpha=smooth(fade/.16)*ritualVisibility;
+              const tw=ritual.w,th=ritual.h,rx=au*(tw-1),ry=av*(th-1);
+              const ax=Math.floor(rx),ay=Math.floor(ry),bx=Math.min(ax+1,tw-1),by=Math.min(ay+1,th-1),aFx=rx-ax,aFy=ry-ay,da=ritual.data;
+              const a00=(ay*tw+ax)*4,a10=(ay*tw+bx)*4,a01=(by*tw+ax)*4,a11=(by*tw+bx)*4;
+              const aa=(1-aFx)*(1-aFy),ab=aFx*(1-aFy),ac=(1-aFx)*aFy,ad=aFx*aFy;
+              artR=da[a00]*aa+da[a10]*ab+da[a01]*ac+da[a11]*ad;
+              artG=da[a00+1]*aa+da[a10+1]*ab+da[a01+1]*ac+da[a11+1]*ad;
+              artB=da[a00+2]*aa+da[a10+2]*ab+da[a01+2]*ac+da[a11+2]*ad;
+              // Interior rays are already detailed photographic terrain: no extra
+              // generated crack overlay. This also keeps surface work cheap on phones.
+              if(artAlpha>.999){pixels[i]=artR;pixels[i+1]=artG;pixels[i+2]=artB;pixels[i+3]=255;continue;}
+            }
+          }
           const a=Math.floor(u),b=clamp(Math.floor(v),0,mh-1),a0=((a%mw)+mw)%mw,a1=(a0+1)%mw,b1=Math.min(b+1,mh-1);
           const fx=u-a,fy=clamp(v-b,0,1),f00=(1-fx)*(1-fy),f10=fx*(1-fy),f01=(1-fx)*fy,f11=fx*fy;
           const i00=(b*mw+a0)*4,i10=(b*mw+a1)*4,i01=(b1*mw+a0)*4,i11=(b1*mw+a1)*4;
@@ -2845,7 +3081,7 @@ function c17OpenDrawingWall() {
               red*=gain;green*=gain;blue*=gain;
             }
           }
-          pixels[i]=crust+red;pixels[i+1]=crust+green;pixels[i+2]=crust+blue;
+          pixels[i]=(crust+red)*(1-artAlpha)+artR*artAlpha;pixels[i+1]=(crust+green)*(1-artAlpha)+artG*artAlpha;pixels[i+2]=(crust+blue)*(1-artAlpha)+artB*artAlpha;
           pixels[i+3]=Math.round(255*clamp((1-Math.sqrt(r2))*radius*ratio+.5,0,1));
         }
       }
@@ -2905,13 +3141,14 @@ function c17OpenDrawingWall() {
       // into the same bounded canvas so camera movement can never expose its edges.
       cosmos.style.opacity='0';
       starCanvas.style.opacity=String(reveal);
-      if(d>blackDepth+.2)preparePlanet();
+      if(d>blackDepth+.2){preparePlanet();prepareJourneyAssets();}
       if(!starContext||!reveal||!w||!h)return;
       const pixelRatio=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(1500000/(w*h)));
       const cw=Math.max(1,Math.round(w*pixelRatio)),ch=Math.max(1,Math.round(h*pixelRatio));
       if(starCanvas.width!==cw||starCanvas.height!==ch){starCanvas.width=cw;starCanvas.height=ch;}
       const ctx=starContext,reach=Math.hypot(w,h)*.65;
       ctx.setTransform(cw/w,0,0,ch/h,0,0);ctx.clearRect(0,0,w,h);
+      if(renderJourney(ctx,w,h))return;
       const local=infinity.local,orbital=local?local.planet:planetProjection(d,w,h);
       const zs=local?local.zoom:1,pxs=orbital.x*zs+(local?local.tx:0),pys=orbital.y*zs+(local?local.ty:0);
       const covers=planetSurface&&Math.hypot(Math.max(Math.abs(pxs),Math.abs(w-pxs)),Math.max(Math.abs(pys),Math.abs(h-pys)))<orbital.size*zs/2-2;
@@ -2935,7 +3172,7 @@ function c17OpenDrawingWall() {
       const a=rabbitAperture();if(!a)return;
       if(frame){cancelAnimationFrame(frame);frame=0;}
       paint();makeInfinityLayer();stopFly();
-      infinity={a,depth:clamp(extra,0,.18),gx:0,gy:0,planetUnlocked:false,local:null,interactive:false};
+      infinity={a,depth:clamp(extra,0,.18),gx:0,gy:0,planetUnlocked:false,local:null,journey:null,interactive:false};
       infinityLayer.hidden=false;wall.classList.add('c17-infinity-active');
       if(!cosmos.hasAttribute('src'))cosmos.src='Wall.Infinity.Cosmos.PNG';
       requestInfinityPaint();
@@ -2943,7 +3180,7 @@ function c17OpenDrawingWall() {
     function leaveInfinity(restart=true){
       if(!infinity)return;
       if(infinityFrame){cancelAnimationFrame(infinityFrame);infinityFrame=0;}
-      clearTimeout(terrainSettle);terrainSettle=0;
+      clearTimeout(terrainSettle);terrainSettle=0;disposeJourneyAssets();
       infinity=null;infinityLayer.hidden=true;infinityLayer.style.opacity='0';
       cosmos.removeAttribute('src');cosmos.style.opacity='0';starCanvas.width=1;starCanvas.height=1;
       if(lavaPlanet){lavaPlanet.removeAttribute('src');lavaPlanet=null;}
@@ -2972,7 +3209,7 @@ function c17OpenDrawingWall() {
       if(next<blackDepth){infinity.gx=0;infinity.gy=0;}
       infinity.depth=next;
     }
-    function shiftLocal(logRatio,cx,cy,previousX,previousY,w,h){
+    function shiftLocal(logRatio,cx,cy,previousX,previousY,w,h,pinch=false){
       const l=infinity.local,old=l.zoom,z=clamp(old*Math.exp(logRatio),1,surfaceSite.maxZoom);
       l.tx=cx-(previousX-l.tx)*z/old;l.ty=cy-(previousY-l.ty)*z/old;l.zoom=z;
       if(z===1&&logRatio<0){
@@ -2983,14 +3220,25 @@ function c17OpenDrawingWall() {
         infinity.local=null;
         const remaining=logRatio+Math.log(old);
         if(remaining<0)shiftInfinity(remaining,cx,cy,cx,cy,false);
-      }else limitLocal(l,w,h);
+      }else{
+        limitLocal(l,w,h);
+        const remaining=logRatio-Math.log(z/old);
+        if(z>=surfaceSite.maxZoom-1e-6&&remaining>.000001&&pinch&&ritualPixels){
+          const p=localGem(l),r=clamp(gemRadius(l)*1.25,24,52);
+          if(p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&Math.hypot(cx-p.x,cy-p.y)<=r){
+            infinity.journey=startEmerald(l,w,h);
+            if(infinity.journey)shiftJourney(remaining,cx,cy,cx,cy,w,h,pinch);
+          }
+        }
+      }
     }
     function shiftInfinity(logRatio,cx=view.clientWidth/2,cy=view.clientHeight/2,previousX=cx,previousY=cy,pinch=false){
       if(!infinity||!Number.isFinite(logRatio))return;
       const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
       // At rest the deeper scene refines once, then stops rendering entirely.
       if(infinity.depth>=blackDepth)settleTerrain();
-      if(infinity.local){shiftLocal(logRatio,cx,cy,previousX,previousY,w,h);requestInfinityPaint();return;}
+      if(infinity.journey){shiftJourney(logRatio,cx,cy,previousX,previousY,w,h,pinch);requestInfinityPaint();return;}
+      if(infinity.local){shiftLocal(logRatio,cx,cy,previousX,previousY,w,h,pinch);requestInfinityPaint();return;}
       const old=infinity.depth,galaxyLimit=galaxyMaxDepth(w,h),planetLimit=planetMaxDepth(w,h);
       if(logRatio<=0){
         const next=clamp(old+logRatio,0,planetLimit);
@@ -3015,10 +3263,10 @@ function c17OpenDrawingWall() {
       }
       // Second gate: only a real pinch into one fixed basalt patch unlocks local terrain.
       if(infinity.planetUnlocked&&next>=planetLimit-1e-6&&remaining>1e-6&&pinch&&planetSurface){
-        const p=planetProjection(next,w,h),pin=surfacePin(p,w,h),reach=clamp(Math.min(w,h)*surfaceSite.reach,26,56);
+        const p=planetProjection(next,w,h),pin=surfacePin(p,w,h),reach=clamp(Math.min(w,h)*surfaceSite.reach,36,92);
         if(pin&&pin.x>=0&&pin.x<=w&&pin.y>=0&&pin.y<=h&&Math.hypot(cx-pin.x,cy-pin.y)<=reach){
           infinity.local={planet:p,pin,w,h,zoom:1,tx:0,ty:0};
-          shiftLocal(remaining,cx,cy,cx,cy,w,h);
+          shiftLocal(remaining,cx,cy,cx,cy,w,h,pinch);
         }
       }
       requestInfinityPaint();
