@@ -2489,9 +2489,9 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R8: one continuous view of the fractured world at every distance.
+    // Infinity Wall R9: fixed celestial coordinates, hidden pinch gates, continuous local terrain.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
-    let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0;
+    let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0, terrainSettle=0;
     const blackDepth=1.45;
     const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
     function rabbitAperture(){
@@ -2530,16 +2530,39 @@ function c17OpenDrawingWall() {
       const z=galaxyScale(d);
       return {x:w/2+(site.x*w-infinity.gx)*z,y:h/2+(site.y*h-infinity.gy)*z,size:site.diameter*z};
     }
+    // INFINITY WALL DISCOVERY MAP — edit these two normalized atlas coordinates to relocate the next hidden gate.
+    // This spot is cooled basalt beside a fork in the incandescent fracture, NOT tied to screen pixels.
+    const surfaceSite={u:710/1536,v:391/768,reach:.105,maxZoom:12};
+    function planetMaxDepth(w,h){return blackDepth+Math.log(Math.max(1,Math.max(w,h)*2/galaxySites.lava.diameter));}
+    function planetGeometry(p,w,h){
+      const rotation=-.62+.38*smooth(p.travel/3.7);
+      const distance=Math.sqrt(1+Math.pow(2.35/Math.max(.01,p.size/Math.max(1,Math.min(w,h))),2));
+      const k=1/Math.sqrt(distance*distance-1);
+      return {distance,k,k2:k*k,cosR:Math.cos(rotation),sinR:Math.sin(rotation)};
+    }
+    function surfacePin(p,w,h){
+      const {distance,k,cosR,sinR}=planetGeometry(p,w,h);
+      const lon=(surfaceSite.u-.5)*2*Math.PI,lat=(.5-surfaceSite.v)*Math.PI;
+      const ux=Math.sin(lon)*Math.cos(lat),uy=Math.sin(lat),uz=Math.cos(lon)*Math.cos(lat);
+      const nx=ux*cosR-uz*sinR,nz=ux*sinR+uz*cosR;
+      if(nz<1/distance)return null;
+      const r=p.size/2,den=k*(distance-nz);
+      return {x:p.x+r*nx/den,y:p.y-r*uy/den};
+    }
     function planetProjection(d,w,h){
       const p=galaxyProjection(galaxySites.lava,d,w,h);
       return {...p,opacity:smooth((p.size-.95)/1.35),travel:Math.max(0,Math.log(p.size/4.2)/1.45)};
     }
     function panInfinity(dx,dy){
       if(!infinity||infinity.depth<blackDepth)return;
+      if(infinity.local){
+        const l=infinity.local;l.tx+=dx;l.ty+=dy;
+        limitLocal(l,view.clientWidth,view.clientHeight);settleTerrain();requestInfinityPaint();return;
+      }
       const z=galaxyScale();
       infinity.gx=clamp(infinity.gx-dx/z,-1e7,1e7);
       infinity.gy=clamp(infinity.gy-dy/z,-1e7,1e7);
-      requestInfinityPaint();
+      settleTerrain();requestInfinityPaint();
     }
     // Distant original cosmos map is mirrored at the boundaries, with gentle parallax.
     // The closer stars and discovery positions use one consistent, fixed spatial camera.
@@ -2631,7 +2654,7 @@ function c17OpenDrawingWall() {
           canvas.width=canvas.height=1;
           const surface=document.createElement('canvas'),renderer=surface.getContext('2d');
           if(!renderer)throw new Error('Planet renderer unavailable');
-          planetSurface={surface,renderer,atlas,pixels:null};
+          planetSurface={surface,renderer,atlas,pixels:null,detail:makeTerrainNoise(),relief:makeBasaltRelief()};
         }catch(error){console.warn('Infinity planet texture unavailable',error);}
         requestInfinityPaint();
       });
@@ -2709,13 +2732,141 @@ function c17OpenDrawingWall() {
       ps.lastDiameter=diameter;ps.lastViewport=viewport;ps.lastTravel=travel;
       return ps.surface;
     }
+    // Stable micro-relief is attached to the original UV map, not regenerated with the camera.
+    // The existing emissive lava channels are never recolored or replaced.
+    function makeTerrainNoise(){
+      const n=new Uint8Array(256*256);let seed=91717;
+      for(let i=0;i<n.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;n[i]=seed>>>24;}
+      return n;
+    }
+    // A small seamless mineral relief field, built once. Distorted cell boundaries create
+    // broken basalt plates and creases, with directional relief instead of soft random fog.
+    function makeBasaltRelief(){
+      const n=makeTerrainNoise(),field=new Uint8Array(256*256),cells=16,step=256/cells;
+      const points=new Float32Array(cells*cells*2);
+      for(let j=0;j<points.length;j++)points[j]=.14+.72*n[(j*113+17)&65535]/255;
+      for(let y=0,i=0;y<256;y++)for(let x=0;x<256;x++,i++){
+        const wx=x+(terrainNoise(n,x*.097+13,y*.097+61)-.5)*8;
+        const wy=y+(terrainNoise(n,x*.097+93,y*.097+27)-.5)*8;
+        const gx=Math.floor(wx/step),gy=Math.floor(wy/step);
+        let a=1e9,b=1e9,nearest=0;
+        for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){
+          const ix=gx+k,iy=gy+j,id=((iy&15)*cells+(ix&15))*2;
+          const dx=wx-(ix+points[id])*step,dy=wy-(iy+points[id+1])*step,d=dx*dx+dy*dy;
+          if(d<a){b=a;a=d;nearest=id;}else if(d<b)b=d;
+        }
+        const edge=Math.sqrt(b)-Math.sqrt(a),plate=smooth(edge/3.2);
+        const mineral=terrainNoise(n,x*.24+37,y*.31+91),grain=terrainNoise(n,x*.57+31,y*.63+19);
+        field[i]=clamp(40+plate*(62+n[(nearest*37)&65535]*.32+mineral*50+grain*28),0,255);
+      }
+      // Create directional shading and sharply defined creases from the height field.
+      const shaded=new Uint8Array(field.length);
+      for(let y=0,i=0;y<256;y++)for(let x=0;x<256;x++,i++){
+        const east=field[y*256+((x+1)&255)],west=field[y*256+((x-1)&255)];
+        const north=field[((y-1)&255)*256+x],south=field[((y+1)&255)*256+x];
+        shaded[i]=clamp(field[i]*.78+(west-east)*.9+(north-south)*.65+32,0,255);
+      }
+      return shaded;
+    }
+    function terrainNoise(n,x,y){
+      const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+      const a=ix&255,b=iy&255,c=(a+1)&255,d=(b+1)&255;
+      const s=fx*fx*(3-2*fx),t=fy*fy*(3-2*fy);
+      return ((n[b*256+a]*(1-s)+n[b*256+c]*s)*(1-t)+(n[d*256+a]*(1-s)+n[d*256+c]*s)*t)/255;
+    }
+    function settleTerrain(){
+      if(!infinity)return;
+      infinity.interactive=true;clearTimeout(terrainSettle);
+      terrainSettle=setTimeout(()=>{terrainSettle=0;if(infinity){infinity.interactive=false;requestInfinityPaint();}},140);
+    }
+    // Render only the visible part of the sphere. Near the surface we trace new rays through
+    // the SAME map at every magnification instead of enlarging a 576px circular bitmap.
+    // Local mode is a continuous magnification of the last globe projection, not a new image.
+    function renderNearWorld(ctx,p,w,h,local){
+      const ps=planetSurface;if(!ps)return false;
+      const {distance,k,k2,cosR,sinR}=planetGeometry(p,local?local.w:w,local?local.h:h);
+      const z=local?local.zoom:1,tx=local?local.tx:0,ty=local?local.ty:0;
+      const cx=p.x*z+tx,cy=p.y*z+ty,radius=p.size*z/2;
+      const left=Math.max(0,Math.floor(cx-radius-1)),top=Math.max(0,Math.floor(cy-radius-1));
+      const right=Math.min(w,Math.ceil(cx+radius+1)),bottom=Math.min(h,Math.ceil(cy+radius+1));
+      const dw=right-left,dh=bottom-top;if(dw<=0||dh<=0)return true;
+      const quality=infinity.interactive?(ps.dragQuality||.87):1.45;
+      const renderStart=performance.now();
+      const ratio=Math.min(quality,Math.sqrt((infinity.interactive?340000:740000)/(dw*dh)));
+      const cw=Math.max(1,Math.ceil(dw*ratio)),ch=Math.max(1,Math.ceil(dh*ratio));
+      if(!ps.near){
+        const canvas=document.createElement('canvas');
+        ps.near={canvas,ctx:canvas.getContext('2d'),pixels:null};
+      }
+      const near=ps.near;if(!near.ctx)return false;
+      if(!near.pixels||near.canvas.width!==cw||near.canvas.height!==ch){
+        near.canvas.width=cw;near.canvas.height=ch;near.pixels=near.ctx.createImageData(cw,ch);
+      }
+      const pixels=near.pixels.data,map=ps.atlas.levels[0],data=map.data,mw=map.width,mh=map.height;
+      const noise=ps.detail,reliefMap=ps.relief||(ps.relief=makeBasaltRelief()),dx=dw/cw,dy=dh/ch,inv=1/radius;
+      // Detail resolves progressively at the density of the rays. It is absent at orbital distance.
+      const density=radius/(k*(distance-1))*2*Math.PI/mw;
+      const detail=smooth((density-.85)/2.7)*smooth((p.size-530)/210),f1=smooth((density-1.1)/2.2),f2=smooth((density-3.5)/7),f3=smooth((density-10)/18),f4=smooth((density-30)/45);
+      for(let y=0,i=0;y<ch;y++){
+        const qy=(cy-top-(y+.5)*dy)*inv;
+        for(let x=0;x<cw;x++,i+=4){
+          const qx=(left+(x+.5)*dx-cx)*inv,r2=qx*qx+qy*qy;
+          if(r2>=1){pixels[i]=pixels[i+1]=pixels[i+2]=pixels[i+3]=0;continue;}
+          const zz=Math.sqrt(1-r2),div=1+k2*r2,along=(distance-zz)*k/div;
+          const nx=qx*along,ny=qy*along,nz=(distance*k2*r2+zz)/div;
+          const ux=nx*cosR+nz*sinR,uz=nz*cosR-nx*sinR;
+          const u=(Math.atan2(ux,uz)/(2*Math.PI)+.5)*mw,v=(.5-Math.asin(clamp(ny,-1,1))/Math.PI)*mh;
+          const a=Math.floor(u),b=clamp(Math.floor(v),0,mh-1),a0=((a%mw)+mw)%mw,a1=(a0+1)%mw,b1=Math.min(b+1,mh-1);
+          const fx=u-a,fy=clamp(v-b,0,1),f00=(1-fx)*(1-fy),f10=fx*(1-fy),f01=(1-fx)*fy,f11=fx*fy;
+          const i00=(b*mw+a0)*4,i10=(b*mw+a1)*4,i01=(b1*mw+a0)*4,i11=(b1*mw+a1)*4;
+          let red=data[i00]*f00+data[i10]*f10+data[i01]*f01+data[i11]*f11;
+          let green=data[i00+1]*f00+data[i10+1]*f10+data[i01+1]*f01+data[i11+1]*f11;
+          let blue=data[i00+2]*f00+data[i10+2]*f10+data[i01+2]*f01+data[i11+2]*f11;
+          const rock=data[i00+3]*f00+data[i10+3]*f10+data[i01+3]*f01+data[i11+3]*f11;
+          const light=clamp(nx*-.78+ny*.42+nz*.47,0,1),illumination=.13+1.15*Math.pow(light,.82);
+          let crust=rock*illumination;
+          if(detail>.001){
+            // Mineral plates at several nested scales. The fine clefts become visible
+            // with magnification, but retain their world coordinates through every pinch.
+            const n0=terrainNoise(reliefMap,u*2.5+19,v*3.2+13);
+            const n1=terrainNoise(reliefMap,u*8.1+91,v*9.4+59);
+            let relief=(n0-.46)*.45+(n1-.46)*1.05*f1;
+            if(f2>.001)relief+=(terrainNoise(reliefMap,u*22+13,v*27+111)-.46)*.75*f2;
+            if(f3>.001)relief+=(terrainNoise(reliefMap,u*63+141,v*71+29)-.46)*.56*f3;
+            if(f4>.001)relief+=(terrainNoise(reliefMap,u*169+67,v*183+93)-.46)*.40*f4;
+            const cool=1-clamp(red/150,0,1)*.85;
+            crust=Math.max(0,crust+(crust+33)*relief*detail*cool+10*detail*cool);
+            // Break the emissive edge along the local mineral relief, without adding lava
+            // to previously cold regions or shifting the major fracture.
+            if(red>1&&red<220){
+              const heat=clamp(red/255,0,1),jitter=(n1-.46)*.26;
+              const sharper=smooth(clamp((heat+jitter-.045)/.85,0,1))*255;
+              const gain=1+detail*(clamp(sharper/Math.max(red,1),.25,1.65)-1)*.65;
+              red*=gain;green*=gain;blue*=gain;
+            }
+          }
+          pixels[i]=crust+red;pixels[i+1]=crust+green;pixels[i+2]=crust+blue;
+          pixels[i+3]=Math.round(255*clamp((1-Math.sqrt(r2))*radius*ratio+.5,0,1));
+        }
+      }
+      near.ctx.putImageData(near.pixels,0,0);
+      ctx.drawImage(near.canvas,left,top,dw,dh);
+      if(infinity.interactive){
+        const elapsed=performance.now()-renderStart;
+        ps.dragQuality=clamp(quality*Math.sqrt(48/Math.max(16,elapsed)),.52,.87);
+      }
+      return true;
+    }
     function drawRedWorld(ctx,d,w,h){
       if(d<=blackDepth)return;
-      const p=planetProjection(d,w,h);
+      const local=infinity.local,p=local?local.planet:planetProjection(d,w,h);
+      if(local){renderNearWorld(ctx,p,w,h,local);return;}
       const r=Math.max(p.size*.55+2,14);
       // No draw, no texture work, and no tracking when the object is beyond this viewport.
       if(p.opacity<=0||p.x+r<0||p.x-r>w||p.y+r<0||p.y-r>h)return;
       // The real sphere is drawn at every size; only the unresolved heat is a tiny optical point.
+      // At the orbital renderer's native resolution, switch to viewport ray sampling.
+      if(p.size>=530&&renderNearWorld(ctx,p,w,h,null))return;
       const sphere=renderPlanet(p.size,Math.min(w,h),p.travel);
       if(sphere){
         const size=p.size/.926;
@@ -2761,6 +2912,10 @@ function c17OpenDrawingWall() {
       if(starCanvas.width!==cw||starCanvas.height!==ch){starCanvas.width=cw;starCanvas.height=ch;}
       const ctx=starContext,reach=Math.hypot(w,h)*.65;
       ctx.setTransform(cw/w,0,0,ch/h,0,0);ctx.clearRect(0,0,w,h);
+      const local=infinity.local,orbital=local?local.planet:planetProjection(d,w,h);
+      const zs=local?local.zoom:1,pxs=orbital.x*zs+(local?local.tx:0),pys=orbital.y*zs+(local?local.ty:0);
+      const covers=planetSurface&&Math.hypot(Math.max(Math.abs(pxs),Math.abs(w-pxs)),Math.max(Math.abs(pys),Math.abs(h-pys)))<orbital.size*zs/2-2;
+      if(covers){drawRedWorld(ctx,d,w,h);return;}
       drawCosmos(ctx,d,w,h);
       // Retain the original radial star reveal at the mouth of the burrow.
       const freeStars=smooth((space-.30)/.78),z=galaxyScale(d);
@@ -2780,7 +2935,7 @@ function c17OpenDrawingWall() {
       const a=rabbitAperture();if(!a)return;
       if(frame){cancelAnimationFrame(frame);frame=0;}
       paint();makeInfinityLayer();stopFly();
-      infinity={a,depth:clamp(extra,0,.18),gx:0,gy:0};
+      infinity={a,depth:clamp(extra,0,.18),gx:0,gy:0,planetUnlocked:false,local:null,interactive:false};
       infinityLayer.hidden=false;wall.classList.add('c17-infinity-active');
       if(!cosmos.hasAttribute('src'))cosmos.src='Wall.Infinity.Cosmos.PNG';
       requestInfinityPaint();
@@ -2788,30 +2943,88 @@ function c17OpenDrawingWall() {
     function leaveInfinity(restart=true){
       if(!infinity)return;
       if(infinityFrame){cancelAnimationFrame(infinityFrame);infinityFrame=0;}
+      clearTimeout(terrainSettle);terrainSettle=0;
       infinity=null;infinityLayer.hidden=true;infinityLayer.style.opacity='0';
       cosmos.removeAttribute('src');cosmos.style.opacity='0';starCanvas.width=1;starCanvas.height=1;
       if(lavaPlanet){lavaPlanet.removeAttribute('src');lavaPlanet=null;}
-      if(planetSurface){planetSurface.surface.width=1;planetSurface.surface.height=1;planetSurface=null;}
+      if(planetSurface){
+        planetSurface.surface.width=1;planetSurface.surface.height=1;
+        if(planetSurface.near){planetSurface.near.canvas.width=1;planetSurface.near.canvas.height=1;}
+        planetSurface=null;
+      }
       wall.classList.remove('c17-infinity-active');world.style.display='';paint();
       if(restart&&!wall.hidden)startFly();
     }
-    function shiftInfinity(logRatio,cx=view.clientWidth/2,cy=view.clientHeight/2,previousX=cx,previousY=cy){
-      if(!infinity||!Number.isFinite(logRatio))return;
-      const old=infinity.depth,w=view.clientWidth,h=view.clientHeight;
-      const next=clamp(old+logRatio,0,galaxyMaxDepth(w,h));
-      if(next<=0){leaveInfinity();beginGesture();return;}
+    function limitLocal(l,w,h){
+      // Keep the discoverable terrain in reach; do not snap the camera to the pin.
+      // The allowed movement scales with the user's current magnification.
+      const reach=Math.max(w,h)*.85*l.zoom;
+      l.tx=clamp(l.tx,w/2-l.pin.x*l.zoom-reach,w/2-l.pin.x*l.zoom+reach);
+      l.ty=clamp(l.ty,h/2-l.pin.y*l.zoom-reach,h/2-l.pin.y*l.zoom+reach);
+    }
+    function moveGalaxy(next,cx,cy,previousX,previousY,w,h){
+      const old=infinity.depth;
       if(old>=blackDepth||next>=blackDepth){
         const oldZ=galaxyScale(old),newZ=galaxyScale(next);
-        // Exact same anchor math as the drawing wall: the point between the fingers
-        // remains under the fingers, including when their midpoint moves.
         infinity.gx=clamp(infinity.gx+(previousX-w/2)/oldZ-(cx-w/2)/newZ,-1e7,1e7);
         infinity.gy=clamp(infinity.gy+(previousY-h/2)/oldZ-(cy-h/2)/newZ,-1e7,1e7);
       }
       if(next<blackDepth){infinity.gx=0;infinity.gy=0;}
-      infinity.depth=next;requestInfinityPaint();
+      infinity.depth=next;
+    }
+    function shiftLocal(logRatio,cx,cy,previousX,previousY,w,h){
+      const l=infinity.local,old=l.zoom,z=clamp(old*Math.exp(logRatio),1,surfaceSite.maxZoom);
+      l.tx=cx-(previousX-l.tx)*z/old;l.ty=cy-(previousY-l.ty)*z/old;l.zoom=z;
+      if(z===1&&logRatio<0){
+        // Convert the current local view back to its equivalent orbital camera first.
+        const depth=infinity.depth,scale=galaxyScale(depth),p=l.planet;
+        infinity.gx=galaxySites.lava.x*w-(p.x+l.tx-w/2)/scale;
+        infinity.gy=galaxySites.lava.y*h-(p.y+l.ty-h/2)/scale;
+        infinity.local=null;
+        const remaining=logRatio+Math.log(old);
+        if(remaining<0)shiftInfinity(remaining,cx,cy,cx,cy,false);
+      }else limitLocal(l,w,h);
+    }
+    function shiftInfinity(logRatio,cx=view.clientWidth/2,cy=view.clientHeight/2,previousX=cx,previousY=cy,pinch=false){
+      if(!infinity||!Number.isFinite(logRatio))return;
+      const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
+      // At rest the deeper scene refines once, then stops rendering entirely.
+      if(infinity.depth>=blackDepth)settleTerrain();
+      if(infinity.local){shiftLocal(logRatio,cx,cy,previousX,previousY,w,h);requestInfinityPaint();return;}
+      const old=infinity.depth,galaxyLimit=galaxyMaxDepth(w,h),planetLimit=planetMaxDepth(w,h);
+      if(logRatio<=0){
+        const next=clamp(old+logRatio,0,planetLimit);
+        if(next<=0){leaveInfinity();beginGesture();return;}
+        moveGalaxy(next,cx,cy,previousX,previousY,w,h);
+        if(next<galaxyLimit-.035)infinity.planetUnlocked=false;
+        requestInfinityPaint();return;
+      }
+      let limit=infinity.planetUnlocked?planetLimit:galaxyLimit;
+      // Bring the camera to the ordinary cap first, preserving the pinch midpoint.
+      let next=Math.max(old,Math.min(old+logRatio,limit));
+      moveGalaxy(next,cx,cy,previousX,previousY,w,h);
+      let remaining=Math.max(0,logRatio-(next-old));
+      if(!infinity.planetUnlocked&&next>=galaxyLimit-1e-6&&remaining>1e-6&&pinch&&planetSurface){
+        const p=planetProjection(next,w,h);
+        if(Math.hypot(cx-p.x,cy-p.y)<=p.size*.43){
+          infinity.planetUnlocked=true;
+          next=Math.min(next+remaining,planetLimit);
+          const used=next-infinity.depth;
+          moveGalaxy(next,cx,cy,cx,cy,w,h);remaining-=used;
+        }
+      }
+      // Second gate: only a real pinch into one fixed basalt patch unlocks local terrain.
+      if(infinity.planetUnlocked&&next>=planetLimit-1e-6&&remaining>1e-6&&pinch&&planetSurface){
+        const p=planetProjection(next,w,h),pin=surfacePin(p,w,h),reach=clamp(Math.min(w,h)*surfaceSite.reach,26,56);
+        if(pin&&pin.x>=0&&pin.x<=w&&pin.y>=0&&pin.y<=h&&Math.hypot(cx-pin.x,cy-pin.y)<=reach){
+          infinity.local={planet:p,pin,w,h,zoom:1,tx:0,ty:0};
+          shiftLocal(remaining,cx,cy,cx,cy,w,h);
+        }
+      }
+      requestInfinityPaint();
     }
     function zoom(next,cx=view.clientWidth/2,cy=view.clientHeight/2) {
-      if(infinity){shiftInfinity(Math.log(next/scale),cx,cy);return;}
+      if(infinity){shiftInfinity(Math.log(next/scale),cx,cy,cx,cy,false);return;}
       const requested=next,limit=maxScale();
       next=clamp(next,minScale(),limit);const ratio=next/scale;
       x=cx-(cx-x)*ratio;y=cy-(cy-y)*ratio;scale=next;paint();
@@ -2925,7 +3138,7 @@ function c17OpenDrawingWall() {
         const cx=drawMode?gesture.cx:(p[0].x+p[1].x)/2,cy=drawMode?gesture.cy:(p[0].y+p[1].y)/2;
         const distance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),delta=Math.log(Math.max(1,distance)/Math.max(1,gesture.lastD));gesture.lastD=distance;
         const previousX=gesture.lastX,previousY=gesture.lastY;gesture.lastX=cx;gesture.lastY=cy;
-        if(infinity){shiftInfinity(delta,cx,cy,previousX,previousY);return;}
+        if(infinity){shiftInfinity(delta,cx,cy,previousX,previousY,true);return;}
         const requested=gesture.scale*distance/Math.max(1,gesture.d),limit=maxScale();
         scale=clamp(requested,minScale(),limit);
         x=cx-gesture.wx*scale;y=cy-gesture.wy*scale;
@@ -2951,7 +3164,7 @@ function c17OpenDrawingWall() {
       pointers.delete(e.pointerId);if(!pointers.size)suppressTouch=false;beginGesture();
     }
     for(const name of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(name,pointerEnd);
-    view.addEventListener('wheel',e=>{e.preventDefault();if(active||saving)return;const p=point(e);if(e.ctrlKey||e.metaKey){zoom(scale*Math.exp(-e.deltaY*.006),drawMode?view.clientWidth/2:p.x,drawMode?view.clientHeight/2:p.y);}else if(infinity){panInfinity(-e.deltaX,-e.deltaY);}else if(!drawMode){x-=e.deltaX;y-=e.deltaY;paint();}},{passive:false});
+    view.addEventListener('wheel',e=>{e.preventDefault();if(active||saving)return;const p=point(e);if(e.ctrlKey||e.metaKey){if(infinity){shiftInfinity(-e.deltaY*.006,p.x,p.y,p.x,p.y,true);}else zoom(scale*Math.exp(-e.deltaY*.006),drawMode?view.clientWidth/2:p.x,drawMode?view.clientHeight/2:p.y);}else if(infinity){panInfinity(-e.deltaX,-e.deltaY);}else if(!drawMode){x-=e.deltaX;y-=e.deltaY;paint();}},{passive:false});
     wall.addEventListener('click',e=>{
       const colorButton=e.target.closest('[data-wall-color]');if(colorButton){finishStroke();chooseColor(colorButton.dataset.wallColor);return;}
       const b=e.target.closest('[data-wall-action]');if(!b||saving)return;const a=b.dataset.wallAction;
