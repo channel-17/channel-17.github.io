@@ -2489,7 +2489,7 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R10: continuous terrain, abandoned sanctuary, emerald iris and original drawing.
+    // Infinity Wall R12: one ancient ruin field, a living emerald, and the hidden candy village.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
     let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0, terrainSettle=0;
     const blackDepth=1.45;
@@ -2532,12 +2532,16 @@ function c17OpenDrawingWall() {
     }
     // INFINITY WALL DISCOVERY MAP — edit these two normalized atlas coordinates to relocate the next hidden gate.
     // This spot is cooled basalt beside a fork in the incandescent fracture, NOT tied to screen pixels.
-    const surfaceSite={u:710/1536,v:391/768,reach:.185,maxZoom:12};
-    // INFINITY R10 — The ruined sanctuary, living emerald, and Princess's doorway.
+    const surfaceSite={u:710/1536,v:391/768,reach:.26,maxZoom:16};
+    // INFINITY R12 — DISCOVERY MAP: only one of the ruins has a working emerald.
+    // Positions below are normalized art coordinates; adjust these to relocate the secret gates.
     // Images are independent assets, not additional full-screen HTML or navigation pages.
-    const ritualSite={u:surfaceSite.u,v:surfaceSite.v,spanX:20,spanY:30,gemX:510/1024,gemY:716/1536};
+    const ritualSite={u:surfaceSite.u,v:surfaceSite.v,spanX:60,spanY:40,gemX:0.55243,gemY:0.45471,gemRX:0.008,gemRY:0.014};
+    const gemCrop={"x":101,"y":12,"w":1052,"h":1231};
+    const villageSpec={"w":1672,"h":941,"house":{"x":1000,"y":529,"w":245}};
+    const houseBounds={x:198,y:192,w:738,h:1023};
     const houseSpec={w:1152,h:1340,door:[[439,753],[449,741],[563,732],[576,741],[571,769],[563,791],[567,955],[566,991],[555,1000],[540,992],[457,985],[443,979],[451,936],[440,911],[438,875],[435,831],[439,789]],hinge:567,centerY:865,leaf:{x:430,y:725,w:153,h:285}};
-    let ritualImage=null,ritualPixels=null,houseImage=null,housePage=null,doorLeaf=null,irisArt=null;
+    let ritualImage=null,ritualPixels=null,houseImage=null,housePage=null,doorLeaf=null,irisArt=null,villageImage=null,villageReady=false,irisPulse=0,gemDetailImage=null,gemDetailPixels=null,irisFeather=null;
     function prepareJourneyAssets(){
       if(!ritualImage){
         const map=new Image();ritualImage=map;map.decoding='async';
@@ -2550,8 +2554,28 @@ function c17OpenDrawingWall() {
             c.width=c.height=1;requestInfinityPaint();
           }catch(e){console.warn('Infinity ritual texture unavailable',e);}
         };
-        map.onerror=()=>console.warn('Infinity ritual asset missing: Wall.Infinity.Ritual.PNG');
-        map.src='Wall.Infinity.Ritual.PNG';
+        map.onerror=()=>console.warn('Infinity ritual asset missing: Wall.Infinity.Ruins.R12.PNG');
+        map.src='Wall.Infinity.Ruins.R12.PNG';
+      }
+      if(!gemDetailImage){
+        const im=new Image();gemDetailImage=im;im.decoding='async';
+        im.onload=()=>{
+          if(gemDetailImage!==im||!infinity)return;
+          try{
+            const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+            const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+            gemDetailPixels={w:c.width,h:c.height,data:g.getImageData(0,0,c.width,c.height).data};
+            c.width=c.height=1;requestInfinityPaint();
+          }catch(e){console.warn('Infinity emerald detail unavailable',e);}
+        };
+        im.onerror=()=>console.warn('Infinity emerald detail asset missing: Wall.Infinity.Emerald.R12.PNG');
+        im.src='Wall.Infinity.Emerald.R12.PNG';
+      }
+      if(!villageImage){
+        const im=new Image();villageImage=im;im.decoding='async';
+        im.onload=()=>{if(villageImage===im&&infinity){villageReady=true;requestInfinityPaint();}};
+        im.onerror=()=>console.warn('Infinity village asset missing: Wall.Infinity.Village.R12.PNG');
+        im.src='Wall.Infinity.Village.R12.PNG';
       }
       if(!houseImage){
         const im=new Image();houseImage=im;im.decoding='async';
@@ -2563,8 +2587,12 @@ function c17OpenDrawingWall() {
     function disposeJourneyAssets(){
       if(ritualImage){ritualImage.onload=ritualImage.onerror=null;ritualImage.removeAttribute('src');}
       if(houseImage){houseImage.onload=houseImage.onerror=null;houseImage.removeAttribute('src');}
-      for(const c of [housePage,doorLeaf,irisArt])if(c){c.width=c.height=1;}
-      ritualImage=ritualPixels=houseImage=housePage=doorLeaf=irisArt=null;
+      if(villageImage){villageImage.onload=villageImage.onerror=null;villageImage.removeAttribute('src');}
+      if(gemDetailImage){gemDetailImage.onload=gemDetailImage.onerror=null;gemDetailImage.removeAttribute('src');}
+      gemDetailImage=gemDetailPixels=null;
+      clearTimeout(irisPulse);irisPulse=0;villageReady=false;villageImage=null;
+      for(const c of [housePage,doorLeaf,irisArt,irisFeather])if(c){c.width=c.height=1;}
+      ritualImage=ritualPixels=houseImage=housePage=doorLeaf=irisArt=irisFeather=null;
     }
     function polygonPath(ctx,points){
       ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);
@@ -2577,80 +2605,141 @@ function c17OpenDrawingWall() {
       // from the same exact image; nothing is redrawn or reinterpreted.
       const page=document.createElement('canvas');page.width=houseSpec.w;page.height=houseSpec.h;
       const c=page.getContext('2d');
-      c.save();polygonPath(c,[[0,0],[1152,0],[1083,1340],[0,1340]]);c.clip();
+      c.save();c.clip(new Path2D("M 426,412 C 417,390 419,372 425,341 C 429,317 439,296 458,279 C 472,266 483,261 495,267 C 522,277 539,301 541,325 C 546,353 541,376 527,393 L 517,402 C 528,415 536,429 538,444 C 553,444 564,451 565,478 L 565,509 C 587,505 605,518 604,550 C 624,546 634,552 635,566 C 637,579 628,597 621,606 C 639,594 655,602 663,618 C 667,626 655,648 649,650 C 671,646 685,651 694,670 C 700,682 698,694 691,704 C 712,695 727,698 731,710 C 735,718 726,727 722,729 C 743,718 749,730 742,747 C 739,761 726,777 717,788 C 733,778 748,776 767,784 C 786,788 805,803 814,820 C 817,835 806,862 802,866 C 794,871 784,858 781,846 C 780,829 767,824 753,824 C 739,823 723,836 714,845 C 694,863 678,892 666,922 C 656,946 639,977 630,998 L 601,1006 578,990 573,995 C 576,1011 578,1018 585,1027 L 599,1031 594,1044 601,1076 C 614,1081 632,1091 643,1096 L 655,1115 653,1138 C 671,1131 688,1134 701,1144 L 708,1161 707,1188 C 704,1198 694,1200 684,1197 C 616,1188 560,1204 495,1215 C 483,1213 484,1204 482,1192 L 481,1143 473,1104 448,1102 444,1079 443,1047 L 427,1045 423,1028 423,994 424,983 L 414,985 378,998 C 361,979 343,962 329,936 C 314,909 310,871 307,846 C 306,822 297,802 279,800 C 260,800 239,816 228,834 L 220,849 237,847 C 226,862 216,871 211,871 C 202,870 193,857 198,841 L 204,813 C 208,797 209,787 222,780 C 239,772 267,769 282,769 C 267,748 263,733 270,724 C 274,716 285,717 288,711 C 284,700 281,690 292,678 L 310,671 C 301,658 305,647 308,640 C 315,629 320,631 327,631 C 319,617 321,602 329,596 C 335,591 343,598 349,601 C 338,587 334,577 342,568 C 347,560 356,562 360,560 C 346,546 341,536 347,528 C 354,521 368,528 371,525 C 356,510 352,497 362,486 C 373,476 379,488 384,483 C 371,467 374,458 386,452 C 394,447 397,455 402,452 C 396,441 402,430 411,424 C 419,418 424,420 426,412 Z M 538,329 C 535,302 541,272 555,253 L 570,237 581,219 594,213 607,218 615,219 632,211 639,193 650,192 663,200 674,215 688,231 706,220 729,200 747,195 758,200 770,222 792,225 819,220 841,209 850,197 861,194 874,208 884,217 902,215 920,203 929,196 935,197 936,204 927,226 917,246 902,260 878,271 855,272 829,287 798,298 783,312 770,319 757,310 747,297 734,290 714,309 698,326 694,334 681,336 674,346 660,355 650,355 638,347 619,350 595,346 565,340 Z M 622,338 L 636,340 632,368 629,437 625,503 624,551 613,557 613,506 618,437 618,393 603,393 593,390 586,376 577,367 568,379 559,366 553,353 546,355 537,369 532,375 529,367 538,355 545,345 556,347 566,361 570,362 577,355 584,352 591,356 600,370 608,380 618,381 Z M 535,337 L 547,343 546,359 548,386 545,417 545,452 534,450 533,408 537,378 Z"));
       c.drawImage(im,0,0,im.naturalWidth,im.naturalHeight,0,0,1152,1536);c.restore();
       const b=houseSpec.leaf,leaf=document.createElement('canvas');leaf.width=b.w;leaf.height=b.h;
       const lc=leaf.getContext('2d');
       lc.translate(-b.x,-b.y);polygonPath(lc,houseSpec.door);lc.clip();lc.drawImage(page,0,0);
       housePage=page;doorLeaf=leaf;
     }
+    // Seeded textures are generated once, then pulled through the same gem-centred camera.
+    // The fine branching fibres are shared by the crystal and iris, not a second eye icon.
     function buildIrisArt(){
       if(irisArt)return irisArt;
-      const n=1024,c=document.createElement('canvas');c.width=c.height=n;const ctx=c.getContext('2d');
-      ctx.translate(n/2,n/2);const r=498,inner=r*.265;
-      const grad=ctx.createRadialGradient(0,0,inner*.84,0,0,r);
-      grad.addColorStop(0,'#020905');grad.addColorStop(.10,'#0c351a');grad.addColorStop(.27,'#21613b');
-      grad.addColorStop(.55,'#0b421d');grad.addColorStop(.78,'#176732');grad.addColorStop(.93,'#10391d');grad.addColorStop(1,'#010805');
-      ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+      const n=1280,c=document.createElement('canvas');c.width=c.height=n;
+      const ctx=c.getContext('2d'),r=n/2,inner=r*.258,TAU=Math.PI*2;
+      ctx.translate(r,r);
       let seed=171711;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
       const point=(a,b)=>[Math.cos(a)*b,Math.sin(a)*b];
-      ctx.save();ctx.beginPath();ctx.arc(0,0,r-1,0,Math.PI*2);ctx.clip();ctx.lineCap='round';
-      // Repeated seeded branching filaments form the irregular woven iris. Fine white
-      // and mint strands sit above deep green radial fibres, rather than an icon or mask.
-      for(let i=0;i<1500;i++){
-        const a=i/1500*Math.PI*2+(rnd()-.5)*.03,bend=(rnd()-.5)*.29;
-        const st=inner+(rnd()-.5)*20,en=r*(.80+rnd()*.19);
-        const p0=point(a,st),p1=point(a+bend*.7,st+(en-st)*.28),p2=point(a-bend*.35,st+(en-st)*.64),p3=point(a+bend*.25,en);
-        const lum=rnd();ctx.strokeStyle=lum>.93?'rgba(221,255,238,.67)':lum>.69?'rgba(128,235,172,.48)':lum>.35?'rgba(30,163,79,.52)':'rgba(0,21,9,.72)';
-        ctx.lineWidth=.48+rnd()*2.4;ctx.beginPath();ctx.moveTo(...p0);ctx.bezierCurveTo(...p1,...p2,...p3);ctx.stroke();
+      const grad=ctx.createRadialGradient(0,0,0,0,0,r);
+      for(const [p,col] of [[0,'#000000'],[.24,'#010704'],[.29,'#173e29'],[.40,'#447f56'],[.53,'#123c2a'],[.65,'#2a7451'],[.82,'#102d29'],[.92,'#154532'],[1,'#020706']])grad.addColorStop(p,col);
+      ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=grad;ctx.fill();
+      ctx.save();ctx.beginPath();ctx.arc(0,0,r-.6,0,TAU);ctx.clip();ctx.lineCap='round';
+      // Dark striated crypts, nonuniform radial clusters and curved stromal fibres.
+      for(let i=0;i<350;i++){
+        const a=rnd()*TAU,st=inner+12+rnd()*r*.45,len=r*(.08+rnd()*.3),bend=(rnd()-.5)*.31,en=Math.min(r,st+len);
+        ctx.strokeStyle=rnd()>.48?'rgba(0,14,12,.34)':'rgba(109,183,120,.23)';
+        ctx.lineWidth=5+rnd()*22;ctx.beginPath();ctx.moveTo(...point(a,st));ctx.quadraticCurveTo(...point(a+bend*.8,(st+en)/2),...point(a+bend,en));ctx.stroke();
       }
-      // Lace-like interlaced loops at the collarette and outer iris.
-      for(let i=0;i<640;i++){
-        const a=rnd()*Math.PI*2,rr=inner+35+rnd()*(r-inner-67),span=.018+rnd()*.11;
-        const p0=point(a,rr),p1=point(a+span*.4,rr-9-rnd()*26),p2=point(a+span*.7,rr+9+rnd()*23),p3=point(a+span,rr+3);
-        ctx.strokeStyle=rnd()>.81?'rgba(218,255,235,.68)':'rgba(82,224,140,.38)';ctx.lineWidth=.45+rnd()*1.8;
+      for(let i=0;i<2500;i++){
+        const a=rnd()*TAU,cluster=.5+.5*Math.sin(a*17+Math.sin(a*8)*2);
+        const st=inner+rnd()*r*.16,en=Math.min(r,st+r*(.28+rnd()*.53)),bend=(rnd()-.5)*.44+Math.sin(a*8)*.055;
+        const p0=point(a,st),p1=point(a+bend*.55,st+(en-st)*.27),p2=point(a-bend*.45,st+(en-st)*.73),p3=point(a+bend*.23,en);
+        const lum=rnd();ctx.strokeStyle=lum>.96?'rgba(216,255,231,.70)':lum>.76?'rgba(143,217,169,.42)':lum>.43?'rgba(46,144,104,.50)':'rgba(0,17,13,.63)';
+        ctx.lineWidth=.5+rnd()*2.2+cluster*.65;
         ctx.beginPath();ctx.moveTo(...p0);ctx.bezierCurveTo(...p1,...p2,...p3);ctx.stroke();
+        if(lum>.78){
+          const a2=a+(rnd()-.5)*.11,rr=st+(en-st)*.57;
+          ctx.strokeStyle='rgba(188,249,211,.31)';ctx.lineWidth=.7;
+          ctx.beginPath();ctx.moveTo(...point(a-bend*.14,rr));ctx.quadraticCurveTo(...point(a2,rr+31),...point(a2+bend*.23,Math.min(r,en+14)));ctx.stroke();
+        }
+      }
+      for(let i=0;i<820;i++){
+        const a=rnd()*TAU,rr=inner+20+rnd()*(r-inner-44),span=.018+rnd()*.12,b=10+rnd()*32;
+        ctx.strokeStyle=rnd()>.90?'rgba(230,255,240,.64)':'rgba(125,219,174,.34)';ctx.lineWidth=.5+rnd()*1.7;
+        ctx.beginPath();ctx.moveTo(...point(a,rr));ctx.bezierCurveTo(...point(a+span*.25,rr-b),...point(a+span*.75,rr+b*.8),...point(a+span,rr+5));ctx.stroke();
       }
       ctx.restore();
-      const pupilEdge=ctx.createRadialGradient(0,0,inner*.80,0,0,inner*1.22);
-      pupilEdge.addColorStop(0,'#000000');pupilEdge.addColorStop(.67,'#000000');pupilEdge.addColorStop(.86,'rgba(0,12,5,.7)');pupilEdge.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=pupilEdge;ctx.beginPath();ctx.arc(0,0,inner*1.22,0,Math.PI*2);ctx.fill();
+      // Soft, slightly scalloped collarette; the black pupil is a real optical void.
+      const g=ctx.createRadialGradient(0,0,inner*.76,0,0,inner*1.18);
+      g.addColorStop(0,'#000');g.addColorStop(.62,'#000');g.addColorStop(.84,'rgba(0,8,5,.76)');g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,inner*1.18,0,TAU);ctx.fill();
       irisArt=c;return c;
     }
     function drawIris(ctx,x,y,r,angle,alpha){
       if(alpha<=0||r<=0||!Number.isFinite(r))return;
-      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=alpha;
-      // The outer green light is feathered into the original gemstone/black space.
-      const halo=ctx.createRadialGradient(0,0,r*.78,0,0,r*1.17);
-      halo.addColorStop(0,'rgba(0,36,12,0)');halo.addColorStop(.48,'rgba(5,124,37,.36)');halo.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,r*1.17,0,Math.PI*2);ctx.fill();
-      ctx.drawImage(buildIrisArt(),-r,-r,r*2,r*2);ctx.restore();
+      const time=performance.now()/1000;
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle+Math.sin(time*.45)*.014);ctx.globalAlpha=alpha;
+      ctx.drawImage(buildIrisArt(),-r,-r,r*2,r*2);
+      // Subtle illumination travels through the existing lace; it cannot shift the gate.
+      ctx.globalCompositeOperation='screen';ctx.globalAlpha=alpha*(.025+.02*Math.sin(time*1.5));
+      ctx.drawImage(buildIrisArt(),-r,-r,r*2,r*2);
+      ctx.lineWidth=Math.max(.6,r*.0014);ctx.lineCap='round';
+      for(let i=0;i<32;i++){
+        const a=i*2.399963+.06*Math.sin(time*.37+i),b=.40+.23*(.5+.5*Math.sin(i*3.3+time*.92));
+        const a2=a+.065*Math.sin(i+time*.71),a3=a-.055*Math.cos(i*2+time*.58);
+        ctx.globalAlpha=alpha*(.04+.14*(.5+.5*Math.sin(time*1.7+i*1.2)));
+        ctx.strokeStyle=i%3===0?'#d7ffde':'#75d8a7';ctx.beginPath();
+        ctx.moveTo(Math.cos(a)*r*b,Math.sin(a)*r*b);
+        ctx.bezierCurveTo(Math.cos(a2)*r*(b+.08),Math.sin(a2)*r*(b+.08),Math.cos(a3)*r*(b+.13),Math.sin(a3)*r*(b+.13),Math.cos(a)*r*(b+.21),Math.sin(a)*r*(b+.21));ctx.stroke();
+      }
+      ctx.restore();
     }
     function localGem(l){
-      const base=surfacePin(l.planet,l.w,l.h);if(!base)return null;
-      return {x:base.x*l.zoom+l.tx,y:base.y*l.zoom+l.ty};
+      const site={u:ritualSite.u+(ritualSite.gemX-.5)*ritualSite.spanX/1536,v:ritualSite.v+(ritualSite.gemY-.5)*ritualSite.spanY/768};
+      const base=surfacePin(l.planet,l.w,l.h,site);if(!base)return null;
+      const px=surfacePin(l.planet,l.w,l.h,{u:site.u+ritualSite.gemRX*ritualSite.spanX/1536,v:site.v});
+      const py=surfacePin(l.planet,l.w,l.h,{u:site.u,v:site.v+ritualSite.gemRY*ritualSite.spanY/768});
+      if(!px||!py)return null;
+      return {x:base.x*l.zoom+l.tx,y:base.y*l.zoom+l.ty,rx:Math.max(3,Math.hypot(px.x-base.x,px.y-base.y)*l.zoom),ry:Math.max(3,Math.hypot(py.x-base.x,py.y-base.y)*l.zoom)};
     }
-    function gemRadius(l){
-      const g=planetGeometry(l.planet,l.w,l.h),density=l.planet.size/2/(g.k*(g.distance-1))*2*Math.PI/1536;
-      return clamp(density*l.zoom*.185,8,38);
-    }
+    function gemRadius(l){const p=localGem(l);return p?Math.sqrt(p.rx*p.ry):8;}
     function startEmerald(l,w,h){
       const pos=localGem(l);if(!pos||!ritualPixels)return null;
       const r=gemRadius(l);
-      return {kind:'iris',base:{...l},origin:{...pos},x:pos.x,y:pos.y,r0:r,z:1,limit:Math.max(1.1,Math.max(w,h)*1.02/r)};
+      return {kind:'iris',base:{...l},origin:{...pos},x:pos.x,y:pos.y,r0:r,z:1,limit:Math.max(1.1,Math.max(w,h)*1.14/r)};
+    }
+    function featheredIrisArt(){
+      if(irisFeather)return irisFeather;
+      const c=document.createElement('canvas');c.width=c.height=1280;const g=c.getContext('2d'),r=c.width/2;
+      g.drawImage(buildIrisArt(),0,0);
+      g.globalCompositeOperation='destination-in';
+      const a=g.createRadialGradient(r,r,r*.50,r,r,r);
+      a.addColorStop(0,'#fff');a.addColorStop(.48,'rgba(255,255,255,.97)');a.addColorStop(.82,'rgba(255,255,255,.50)');a.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle=a;g.fillRect(0,0,c.width,c.height);
+      irisFeather=c;return c;
     }
     function renderIrisJourney(ctx,j,w,h){
-      const t=Math.log(j.z),r=j.r0*j.z,a=smooth((t-.015)/.77);
+      const t=Math.log(j.z),r=j.r0*j.z,progress=clamp(t/Math.max(.001,Math.log(j.limit)),0,1);
+      const emerge=smooth((progress-.17)/.64);
       ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
-      const baseAlpha=1-smooth((t-.5)/1.4);
-      if(baseAlpha>.001){
+      // Continue casting the exact surface rays, including the high resolution gem.
+      // Nothing is placed on top of the stone before the pinch actually enters it.
+      const covers=r*.79>=Math.hypot(Math.max(j.x,w-j.x),Math.max(j.y,h-j.y));
+      if(!covers||emerge<.999){
         const l={...j.base,zoom:j.base.zoom*j.z,tx:j.x+(j.base.tx-j.origin.x)*j.z,ty:j.y+(j.base.ty-j.origin.y)*j.z};
-        ctx.globalAlpha=baseAlpha;renderNearWorld(ctx,l.planet,w,h,l);ctx.globalAlpha=1;
+        renderNearWorld(ctx,l.planet,w,h,l);
       }
-      drawIris(ctx,j.x,j.y,r,.72*t+.1*Math.sin(t*2),a);
+      if(emerge>.001){
+        // The inner structure resolves inside the crystal rather than popping in as
+        // a circular overlay. A broad, soft edge reveals the fibres from within.
+        const rr=r*(.64+.36*emerge);
+        ctx.save();ctx.translate(j.x,j.y);ctx.rotate(.32*t+Math.sin(performance.now()/2200)*.012);
+        if(emerge<.999){
+          ctx.globalAlpha=emerge;
+          ctx.drawImage(featheredIrisArt(),-rr,-rr,rr*2,rr*2);
+          // At the end of the morph, dissolve the remaining crystal around the rim.
+          const final=smooth((progress-.63)/.18);
+          if(final>.001&&covers){ctx.globalAlpha=final;ctx.drawImage(buildIrisArt(),-r,-r,r*2,r*2);}
+        }else{
+          drawIris(ctx,0,0,r,0,1);
+        }
+        ctx.restore();
+      }
+      if(covers&&emerge>=.999&&!irisPulse&&!infinity.interactive){
+        irisPulse=setTimeout(()=>{irisPulse=0;if(infinity&&infinity.journey===j)requestInfinityPaint();},70);
+      }
     }
-    function houseWidth(j){return j.baseW*j.z;}
-    function photoTransform(j){const width=houseWidth(j),s=width/houseSpec.w;return {s,left:j.x-width/2,top:j.y-houseSpec.h*s/2};}
+    function villageWidth(j){return j.baseW*j.z;}
+    function villageTransform(j){
+      const width=villageWidth(j),s=width/villageSpec.w;
+      return {s,left:j.x-width/2,top:j.y-villageSpec.h*s/2};
+    }
+    function photoTransform(j){
+      const v=villageTransform(j),b=villageSpec.house,s=v.s*b.w/houseBounds.w;
+      return {s,left:v.left+b.x*v.s-houseBounds.x*s,top:v.top+b.y*v.s-houseBounds.y*s};
+    }
+    function houseWidth(j){return photoTransform(j).s*houseBounds.w;}
     function photoPoint(j,x,y){const t=photoTransform(j);return {x:t.left+x*t.s,y:t.top+y*t.s};}
     function pointInDoor(j,x,y){
       const tr=photoTransform(j),px=(x-tr.left)/tr.s,py=(y-tr.top)/tr.s;
@@ -2686,14 +2775,15 @@ function c17OpenDrawingWall() {
     }
     function renderHouseJourney(ctx,j,w,h,doorFactor=1){
       ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
-      // A tiny real paper image becomes legible within the black pupil, while both
-      // the iris and drawing expand from the exact same anchor with the pinch.
       const t=Math.log(j.z),p=j.parent;
-      if(p&&j.z<3.8){
+      // The candy world enters as a small drawing INSIDE the pupil, with the same anchor.
+      if(p&&j.z<4){
         const r=p.r0*p.z*j.z;
-        drawIris(ctx,j.x,j.y,r,.72*Math.log(p.z)+.1*Math.sin(Math.log(p.z)*2),1-smooth((j.z-2.1)/1.7));
+        drawIris(ctx,j.x,j.y,r,.32*Math.log(p.z),1-smooth((j.z-2.0)/2));
       }
-      ctx.globalAlpha=smooth((t-.035)/.75);
+      const v=villageTransform(j);
+      ctx.globalAlpha=smooth((t+.015)/.58);
+      if(villageReady&&villageImage)ctx.drawImage(villageImage,v.left,v.top,villageSpec.w*v.s,villageSpec.h*v.s);
       renderHousePage(ctx,j,smooth(Math.log(doorFactor)/Math.log(2.9)));
       ctx.globalAlpha=1;
     }
@@ -2714,8 +2804,13 @@ function c17OpenDrawingWall() {
       const j=infinity.journey;if(!j)return;
       j.x+=dx;j.y+=dy;
       // Prevent accidentally dragging the entire stage irrecoverably out of reach.
-      const reach=j.kind==='iris'?j.r0*j.z:houseWidth(j.kind==='door'?{...j.parent,z:j.parent.z*j.z}:j);
-      j.x=clamp(j.x,-reach*.75,w+reach*.75);j.y=clamp(j.y,-reach*.9,h+reach*.9);
+      const reach=j.kind==='iris'?j.r0*j.z:villageWidth(j.kind==='door'?{...j.parent,z:j.parent.z*j.z}:j);
+      const ry=j.kind==='iris'?reach:reach*villageSpec.h/villageSpec.w/2;
+      j.x=clamp(j.x,-reach*.57,w+reach*.57);j.y=clamp(j.y,-ry*.95,h+ry*.95);
+    }
+    function armDoorGesture(cx,cy){
+      const j=infinity&&infinity.journey;
+      if(infinity)infinity.doorArmed=!!(j&&j.kind==='house'&&j.z>=j.limit-1e-6&&pointInDoor(j,cx,cy));
     }
     function shiftJourney(logRatio,cx,cy,previousX,previousY,w,h,pinch){
       const j=infinity.journey;if(!j)return;
@@ -2735,13 +2830,16 @@ function c17OpenDrawingWall() {
       }
       const rem=logRatio-Math.log(z/old);
       if(rem<=.000001||!pinch)return;
-      if(j.kind==='iris'&&housePage){
-        const pr=j.r0*j.z*.265;
+      if(j.kind==='iris'&&housePage&&villageReady){
+        const pr=j.r0*j.z*.258;
         if(Math.hypot(cx-j.x,cy-j.y)>pr*.88)return;
-        const baseW=Math.max(16,Math.min(Math.min(w,h)*.17,pr*.8));
-        infinity.journey={kind:'house',parent:{...j},baseW,x:j.x,y:j.y,z:1,limit:Math.max(1.2,Math.min(w,h)*3.15/baseW)};
+        const baseW=Math.max(24,Math.min(Math.min(w,h)*.58,pr*1.5));
+        const houseFraction=villageSpec.house.w/villageSpec.w;
+        infinity.doorArmed=false;
+        infinity.journey={kind:'house',parent:{...j},baseW,x:j.x,y:j.y,z:1,limit:Math.max(1.2,Math.min(w,h)*2.35/(baseW*houseFraction))};
       }else if(j.kind==='house'){
-        if(!pointInDoor(j,cx,cy))return;
+        if(!infinity.doorArmed||!pointInDoor(j,cx,cy))return;
+        infinity.doorArmed=false;
         infinity.journey={kind:'door',parent:{...j},x:j.x,y:j.y,z:1,limit:7.5};
       }else return;
       shiftJourney(rem,cx,cy,cx,cy,w,h,pinch);
@@ -2753,9 +2851,9 @@ function c17OpenDrawingWall() {
       const k=1/Math.sqrt(distance*distance-1);
       return {distance,k,k2:k*k,cosR:Math.cos(rotation),sinR:Math.sin(rotation)};
     }
-    function surfacePin(p,w,h){
+    function surfacePin(p,w,h,site=surfaceSite){
       const {distance,k,cosR,sinR}=planetGeometry(p,w,h);
-      const lon=(surfaceSite.u-.5)*2*Math.PI,lat=(.5-surfaceSite.v)*Math.PI;
+      const lon=(site.u-.5)*2*Math.PI,lat=(.5-site.v)*Math.PI;
       const ux=Math.sin(lon)*Math.cos(lat),uy=Math.sin(lat),uz=Math.cos(lon)*Math.cos(lat);
       const nx=ux*cosR-uz*sinR,nz=ux*sinR+uz*cosR;
       if(nz<1/distance)return null;
@@ -3035,7 +3133,7 @@ function c17OpenDrawingWall() {
           // fixed screen position. It grows with this same ray and remains anchored.
           let artAlpha=0,artR=0,artG=0,artB=0;
           if(ritual&&ritualVisibility>.001){
-            const au=(u-ru)/ritualSite.spanX+ritualSite.gemX,av=(v-rv)/ritualSite.spanY+ritualSite.gemY;
+            const au=(u-ru)/ritualSite.spanX+.5,av=(v-rv)/ritualSite.spanY+.5;
             if(au>0&&au<1&&av>0&&av<1){
               const fade=Math.min(au,av,1-au,1-av);
               // Feather the outer boundary into the same existing volcanic rock and lava.
@@ -3047,6 +3145,18 @@ function c17OpenDrawingWall() {
               artR=da[a00]*aa+da[a10]*ab+da[a01]*ac+da[a11]*ad;
               artG=da[a00+1]*aa+da[a10+1]*ab+da[a01+1]*ac+da[a11+1]*ad;
               artB=da[a00+2]*aa+da[a10+2]*ab+da[a01+2]*ac+da[a11+2]*ad;
+              // Resolve the raw emerald in the same UV coordinates as the low-zoom art.
+              // This preserves the original silhouette, shadows and placement while
+              // newly resolvable internal mineral texture is sampled at native resolution.
+              if(gemDetailPixels&&density>22){
+                const gu=(au-ritualSite.gemX)/(ritualSite.gemRX*2)+.5,gv=(av-ritualSite.gemY)/(ritualSite.gemRY*2)+.5;
+                if(gu>=0&&gu<=1&&gv>=0&&gv<=1){
+                  const gd=gemDetailPixels,xx=clamp(Math.round(gemCrop.x+gu*gemCrop.w),0,gd.w-1),yy=clamp(Math.round(gemCrop.y+gv*gemCrop.h),0,gd.h-1),ii=(yy*gd.w+xx)*4;
+                  const gr=gd.data[ii],gg=gd.data[ii+1],gb=gd.data[ii+2];
+                  const blend=smooth((density-22)/35)*smooth((artG-artR-3)/32)*smooth((gg-12)/23);
+                  artR+=(gr-artR)*blend;artG+=(gg-artG)*blend;artB+=(gb-artB)*blend;
+                }
+              }
               // Interior rays are already detailed photographic terrain: no extra
               // generated crack overlay. This also keeps surface work cheap on phones.
               if(artAlpha>.999){pixels[i]=artR;pixels[i+1]=artG;pixels[i+2]=artB;pixels[i+3]=255;continue;}
@@ -3224,8 +3334,8 @@ function c17OpenDrawingWall() {
         limitLocal(l,w,h);
         const remaining=logRatio-Math.log(z/old);
         if(z>=surfaceSite.maxZoom-1e-6&&remaining>.000001&&pinch&&ritualPixels){
-          const p=localGem(l),r=clamp(gemRadius(l)*1.25,24,52);
-          if(p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&Math.hypot(cx-p.x,cy-p.y)<=r){
+          const p=localGem(l);
+          if(p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&Math.hypot((cx-p.x)/Math.max(12,p.rx*1.22),(cy-p.y)/Math.max(12,p.ry*1.22))<=1){
             infinity.journey=startEmerald(l,w,h);
             if(infinity.journey)shiftJourney(remaining,cx,cy,cx,cy,w,h,pinch);
           }
@@ -3263,8 +3373,11 @@ function c17OpenDrawingWall() {
       }
       // Second gate: only a real pinch into one fixed basalt patch unlocks local terrain.
       if(infinity.planetUnlocked&&next>=planetLimit-1e-6&&remaining>1e-6&&pinch&&planetSurface){
-        const p=planetProjection(next,w,h),pin=surfacePin(p,w,h),reach=clamp(Math.min(w,h)*surfaceSite.reach,36,92);
-        if(pin&&pin.x>=0&&pin.x<=w&&pin.y>=0&&pin.y<=h&&Math.hypot(cx-pin.x,cy-pin.y)<=reach){
+        const p=planetProjection(next,w,h),pin=surfacePin(p,w,h);
+        const px=surfacePin(p,w,h,{u:surfaceSite.u+ritualSite.spanX*.5/1536,v:surfaceSite.v});
+        const py=surfacePin(p,w,h,{u:surfaceSite.u,v:surfaceSite.v+ritualSite.spanY*.5/768});
+        const rx=pin&&px?Math.max(36,Math.abs(px.x-pin.x)):36,ry=pin&&py?Math.max(36,Math.abs(py.y-pin.y)):36;
+        if(pin&&Math.abs(cx-pin.x)<=rx&&Math.abs(cy-pin.y)<=ry){
           infinity.local={planet:p,pin,w,h,zoom:1,tx:0,ty:0};
           shiftLocal(remaining,cx,cy,cx,cy,w,h,pinch);
         }
@@ -3361,6 +3474,10 @@ function c17OpenDrawingWall() {
     }
     function beginGesture() {
       const p=[...pointers.values()];
+      if(infinity){
+        infinity.doorArmed=false;
+        if(p.length>=2)armDoorGesture((p[0].x+p[1].x)/2,(p[0].y+p[1].y)/2);
+      }
       if(p.length===1)gesture={x,y,px:p[0].x,py:p[0].y,lastX:p[0].x,lastY:p[0].y};
       else if(p.length>=2){const cx=(p[0].x+p[1].x)/2,cy=(p[0].y+p[1].y)/2;gesture={scale,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),lastD:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),wx:(cx-x)/scale,wy:(cy-y)/scale,cx,cy,lastX:cx,lastY:cy};}
       else gesture=null;
@@ -3412,7 +3529,7 @@ function c17OpenDrawingWall() {
       pointers.delete(e.pointerId);if(!pointers.size)suppressTouch=false;beginGesture();
     }
     for(const name of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(name,pointerEnd);
-    view.addEventListener('wheel',e=>{e.preventDefault();if(active||saving)return;const p=point(e);if(e.ctrlKey||e.metaKey){if(infinity){shiftInfinity(-e.deltaY*.006,p.x,p.y,p.x,p.y,true);}else zoom(scale*Math.exp(-e.deltaY*.006),drawMode?view.clientWidth/2:p.x,drawMode?view.clientHeight/2:p.y);}else if(infinity){panInfinity(-e.deltaX,-e.deltaY);}else if(!drawMode){x-=e.deltaX;y-=e.deltaY;paint();}},{passive:false});
+    view.addEventListener('wheel',e=>{e.preventDefault();if(active||saving)return;const p=point(e);if(e.ctrlKey||e.metaKey){if(infinity){armDoorGesture(p.x,p.y);shiftInfinity(-e.deltaY*.006,p.x,p.y,p.x,p.y,true);}else zoom(scale*Math.exp(-e.deltaY*.006),drawMode?view.clientWidth/2:p.x,drawMode?view.clientHeight/2:p.y);}else if(infinity){panInfinity(-e.deltaX,-e.deltaY);}else if(!drawMode){x-=e.deltaX;y-=e.deltaY;paint();}},{passive:false});
     wall.addEventListener('click',e=>{
       const colorButton=e.target.closest('[data-wall-color]');if(colorButton){finishStroke();chooseColor(colorButton.dataset.wallColor);return;}
       const b=e.target.closest('[data-wall-action]');if(!b||saving)return;const a=b.dataset.wallAction;
