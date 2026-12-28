@@ -2489,7 +2489,7 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R12: one ancient ruin field, a living emerald, and the hidden candy village.
+    // Infinity Wall R13: R12 preserved; vascular emerald growth and Charlotte shadow lock.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
     let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0, terrainSettle=0;
     const blackDepth=1.45;
@@ -2542,7 +2542,14 @@ function c17OpenDrawingWall() {
     const houseBounds={x:198,y:192,w:738,h:1023};
     const houseSpec={w:1152,h:1340,door:[[439,753],[449,741],[563,732],[576,741],[571,769],[563,791],[567,955],[566,991],[555,1000],[540,992],[457,985],[443,979],[451,936],[440,911],[438,875],[435,831],[439,789]],hinge:567,centerY:865,leaf:{x:430,y:725,w:153,h:285}};
     let ritualImage=null,ritualPixels=null,houseImage=null,housePage=null,doorLeaf=null,irisArt=null,villageImage=null,villageReady=false,irisPulse=0,gemDetailImage=null,gemDetailPixels=null,irisFeather=null;
+    let charlotte17Image=null,charlotte17Ready=false,shadowPulse=0;
     function prepareJourneyAssets(){
+      if(!charlotte17Image){
+        const im=new Image();charlotte17Image=im;im.decoding="async";
+        im.onload=()=>{if(charlotte17Image===im&&infinity){charlotte17Ready=true;requestInfinityPaint();}};
+        im.onerror=()=>console.warn("Infinity Charlotte17 asset missing: Wall.Infinity.Charlotte17.JPG");
+        im.src="Wall.Infinity.Charlotte17.JPG";
+      }
       if(!ritualImage){
         const map=new Image();ritualImage=map;map.decoding='async';
         map.onload=()=>{
@@ -2585,6 +2592,9 @@ function c17OpenDrawingWall() {
       }
     }
     function disposeJourneyAssets(){
+      if(charlotte17Image){charlotte17Image.onload=charlotte17Image.onerror=null;charlotte17Image.removeAttribute("src");}
+      charlotte17Image=null;charlotte17Ready=false;clearTimeout(shadowPulse);shadowPulse=0;
+      if(irisGrowthMask){irisGrowthMask.width=irisGrowthMask.height=1;}irisGrowthMask=irisGrowthField=irisGrowthPixels=null;
       if(ritualImage){ritualImage.onload=ritualImage.onerror=null;ritualImage.removeAttribute('src');}
       if(houseImage){houseImage.onload=houseImage.onerror=null;houseImage.removeAttribute('src');}
       if(villageImage){villageImage.onload=villageImage.onerror=null;villageImage.removeAttribute('src');}
@@ -2617,12 +2627,12 @@ function c17OpenDrawingWall() {
     function buildIrisArt(){
       if(irisArt)return irisArt;
       const n=1280,c=document.createElement('canvas');c.width=c.height=n;
-      const ctx=c.getContext('2d'),r=n/2,inner=r*.258,TAU=Math.PI*2;
+      const ctx=c.getContext('2d'),r=n/2,inner=r*.08,TAU=Math.PI*2;
       ctx.translate(r,r);
       let seed=171711;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
       const point=(a,b)=>[Math.cos(a)*b,Math.sin(a)*b];
       const grad=ctx.createRadialGradient(0,0,0,0,0,r);
-      for(const [p,col] of [[0,'#000000'],[.24,'#010704'],[.29,'#173e29'],[.40,'#447f56'],[.53,'#123c2a'],[.65,'#2a7451'],[.82,'#102d29'],[.92,'#154532'],[1,'#020706']])grad.addColorStop(p,col);
+      for(const [p,col] of [[0,'#00120a'],[.08,'#0a2618'],[.19,'#173e29'],[.40,'#447f56'],[.53,'#123c2a'],[.65,'#2a7451'],[.82,'#102d29'],[.92,'#154532'],[1,'#020706']])grad.addColorStop(p,col);
       ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=grad;ctx.fill();
       ctx.save();ctx.beginPath();ctx.arc(0,0,r-.6,0,TAU);ctx.clip();ctx.lineCap='round';
       // Dark striated crypts, nonuniform radial clusters and curved stromal fibres.
@@ -2659,7 +2669,7 @@ function c17OpenDrawingWall() {
     function drawIris(ctx,x,y,r,angle,alpha){
       if(alpha<=0||r<=0||!Number.isFinite(r))return;
       const time=performance.now()/1000;
-      ctx.save();ctx.translate(x,y);ctx.rotate(angle+Math.sin(time*.45)*.014);ctx.globalAlpha=alpha;
+      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=alpha;
       ctx.drawImage(buildIrisArt(),-r,-r,r*2,r*2);
       // Subtle illumination travels through the existing lace; it cannot shift the gate.
       ctx.globalCompositeOperation='screen';ctx.globalAlpha=alpha*(.025+.02*Math.sin(time*1.5));
@@ -2673,6 +2683,7 @@ function c17OpenDrawingWall() {
         ctx.moveTo(Math.cos(a)*r*b,Math.sin(a)*r*b);
         ctx.bezierCurveTo(Math.cos(a2)*r*(b+.08),Math.sin(a2)*r*(b+.08),Math.cos(a3)*r*(b+.13),Math.sin(a3)*r*(b+.13),Math.cos(a)*r*(b+.21),Math.sin(a)*r*(b+.21));ctx.stroke();
       }
+      ctx.globalCompositeOperation="source-over";ctx.globalAlpha=alpha;drawPupil(ctx,r,1);
       ctx.restore();
     }
     function localGem(l){
@@ -2689,44 +2700,105 @@ function c17OpenDrawingWall() {
       const r=gemRadius(l);
       return {kind:'iris',base:{...l},origin:{...pos},x:pos.x,y:pos.y,r0:r,z:1,limit:Math.max(1.1,Math.max(w,h)*1.14/r)};
     }
-    function featheredIrisArt(){
-      if(irisFeather)return irisFeather;
-      const c=document.createElement('canvas');c.width=c.height=1280;const g=c.getContext('2d'),r=c.width/2;
-      g.drawImage(buildIrisArt(),0,0);
-      g.globalCompositeOperation='destination-in';
-      const a=g.createRadialGradient(r,r,r*.50,r,r,r);
-      a.addColorStop(0,'#fff');a.addColorStop(.48,'rgba(255,255,255,.97)');a.addColorStop(.82,'rgba(255,255,255,.50)');a.addColorStop(1,'rgba(255,255,255,0)');
-      g.fillStyle=a;g.fillRect(0,0,c.width,c.height);
-      irisFeather=c;return c;
+    // R13 — the emerald is infected from within. A deterministic vascular network
+    // spreads through the same fixed crystal coordinates and resolves into iris fibres.
+    const irisRoots=(()=>{
+      let seed=171717;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      const paths=[];
+      for(let i=0;i<59;i++){
+        const a=i*2*Math.PI/59+(rnd()-.5)*.10,bend=(rnd()-.5)*.34,end=.83+rnd()*.20;
+        const start=.04+rnd()*.13,delay=rnd()*.36;
+        const at=t=>{const rr=start+(end-start)*t,ang=a+bend*Math.sin(t*2.8)+Math.sin(t*13+i)*.012*t;return [Math.cos(ang)*rr,Math.sin(ang)*rr];};
+        const main=Array.from({length:24},(_,k)=>at(k/23));paths.push({v:main,delay,width:.003+rnd()*.003,life:.9});
+        for(let k=0;k<3;k++){
+          const st=.20+k*.19+rnd()*.06,p=at(st),sign=rnd()>.5?1:-1,angle=a+bend*Math.sin(st*2.8)+sign*(.25+rnd()*.63),len=.13+rnd()*.24;
+          const branch=Array.from({length:12},(_,m)=>{const u=m/11,ang=angle-sign*u*.43;return [p[0]+Math.cos(ang)*len*u,p[1]+Math.sin(ang)*len*u];});
+          paths.push({v:branch,delay:delay+st*.52,width:.0012+rnd()*.002,life:.68});
+        }
+      }
+      return paths;
+    })();
+    function growIrisVeins(ctx,r,progress){
+      const t=performance.now()/1000;
+      const alpha=1-smooth((progress-.78)/.22);
+      ctx.save();ctx.globalAlpha=alpha;ctx.lineCap='round';ctx.lineJoin='round';
+      for(let i=0;i<irisRoots.length;i++){
+        const p=irisRoots[i],extent=clamp((progress-p.delay)/p.life*1.19,0,1)*(p.v.length-1);
+        if(extent<.02)continue;
+        const tip=Math.floor(extent),a=p.v[tip],b=p.v[Math.min(tip+1,p.v.length-1)],f=extent-tip;
+        ctx.beginPath();ctx.moveTo(p.v[0][0]*r,p.v[0][1]*r);
+        for(let q=1;q<=tip;q++)ctx.lineTo(p.v[q][0]*r,p.v[q][1]*r);
+        ctx.lineTo((a[0]+(b[0]-a[0])*f)*r,(a[1]+(b[1]-a[1])*f)*r);
+        ctx.strokeStyle='rgba(0,14,8,.53)';ctx.lineWidth=Math.max(.8,p.width*r*3.2);ctx.stroke();
+        ctx.strokeStyle='rgba(53,163,99,.62)';ctx.lineWidth=Math.max(.5,p.width*r*1.4);ctx.stroke();
+        const pulse=.42+.38*Math.sin(t*2.3-i*.72);
+        ctx.strokeStyle='rgba(211,255,221,'+(.22+pulse*.44)+')';ctx.lineWidth=Math.max(.32,p.width*r*.46);ctx.stroke();
+        if(extent<p.v.length-1&&i%3===0){
+          ctx.fillStyle='rgba(194,255,218,.75)';ctx.beginPath();ctx.arc((a[0]+(b[0]-a[0])*f)*r,(a[1]+(b[1]-a[1])*f)*r,Math.max(.6,r*.0025),0,Math.PI*2);ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    let irisGrowthMask=null,irisGrowthField=null,irisGrowthPixels=null;
+    function growingIrisArt(progress){
+      if(!irisFeather){irisFeather=document.createElement('canvas');irisFeather.width=irisFeather.height=800;}
+      const c=irisFeather,g=c.getContext('2d'),r=c.width/2;
+      g.globalCompositeOperation='source-over';g.clearRect(0,0,c.width,c.height);g.drawImage(buildIrisArt(),0,0,c.width,c.height);
+      // A soft alpha field follows dozens of independent, uneven growth fronts.
+      // Precalculate polar coordinates once; advancing the mask only requires 65k alpha writes.
+      const size=256;
+      if(!irisGrowthMask){
+        irisGrowthMask=document.createElement('canvas');irisGrowthMask.width=irisGrowthMask.height=size;
+        irisGrowthPixels=irisGrowthMask.getContext('2d').createImageData(size,size);
+        irisGrowthField=new Float32Array(size*size*2);
+        for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+          const dx=(x+.5-size/2)/(size/2),dy=(y+.5-size/2)/(size/2),a=Math.atan2(dy,dx),i=y*size+x;
+          irisGrowthField[i*2]=Math.hypot(dx,dy);
+          irisGrowthField[i*2+1]=.17*Math.sin(a*9+.5)+.105*Math.sin(a*17-1.1)+.055*Math.sin(a*31);
+          irisGrowthPixels.data[i*4]=irisGrowthPixels.data[i*4+1]=irisGrowthPixels.data[i*4+2]=255;
+        }
+      }
+      const amount=smooth((progress-.14)/.75),uneven=1-smooth((amount-.65)/.35),soft=.055+.095*(1-amount);
+      for(let i=0;i<size*size;i++){
+        const reach=amount*(1+irisGrowthField[i*2+1]*uneven);
+        const a=smooth((reach-irisGrowthField[i*2]+soft)/soft);
+        irisGrowthPixels.data[i*4+3]=Math.round(255*a);
+      }
+      irisGrowthMask.getContext('2d').putImageData(irisGrowthPixels,0,0);
+      g.globalCompositeOperation='destination-in';g.drawImage(irisGrowthMask,0,0,c.width,c.height);
+      g.globalCompositeOperation='source-over';
+      return c;
+    }
+    function drawPupil(ctx,r,progress){
+      const f=smooth((progress-.31)/.64);
+      if(progress<.31)return;
+      const pr=r*(.008+.25*f),rim=pr+Math.max(1,r*.023);
+      const g=ctx.createRadialGradient(0,0,pr*.85,0,0,rim);
+      g.addColorStop(0,'#000');g.addColorStop(.68,'#000');g.addColorStop(.83,'rgba(0,6,3,.93)');g.addColorStop(1,'rgba(0,11,6,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rim,0,Math.PI*2);ctx.fill();
     }
     function renderIrisJourney(ctx,j,w,h){
-      const t=Math.log(j.z),r=j.r0*j.z,progress=clamp(t/Math.max(.001,Math.log(j.limit)),0,1);
-      const emerge=smooth((progress-.17)/.64);
+      const r=j.r0*j.z,progress=clamp(Math.log(j.z)/Math.max(.001,Math.log(j.limit)),0,1);
       ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
-      // Continue casting the exact surface rays, including the high resolution gem.
-      // Nothing is placed on top of the stone before the pinch actually enters it.
-      const covers=r*.79>=Math.hypot(Math.max(j.x,w-j.x),Math.max(j.y,h-j.y));
-      if(!covers||emerge<.999){
+      const covers=r*.94>=Math.hypot(Math.max(j.x,w-j.x),Math.max(j.y,h-j.y));
+      if(!covers||progress<.999){
         const l={...j.base,zoom:j.base.zoom*j.z,tx:j.x+(j.base.tx-j.origin.x)*j.z,ty:j.y+(j.base.ty-j.origin.y)*j.z};
         renderNearWorld(ctx,l.planet,w,h,l);
       }
-      if(emerge>.001){
-        // The inner structure resolves inside the crystal rather than popping in as
-        // a circular overlay. A broad, soft edge reveals the fibres from within.
-        const rr=r*(.64+.36*emerge);
-        ctx.save();ctx.translate(j.x,j.y);ctx.rotate(.32*t+Math.sin(performance.now()/2200)*.012);
-        if(emerge<.999){
-          ctx.globalAlpha=emerge;
-          ctx.drawImage(featheredIrisArt(),-rr,-rr,rr*2,rr*2);
-          // At the end of the morph, dissolve the remaining crystal around the rim.
-          const final=smooth((progress-.63)/.18);
-          if(final>.001&&covers){ctx.globalAlpha=final;ctx.drawImage(buildIrisArt(),-r,-r,r*2,r*2);}
-        }else{
-          drawIris(ctx,0,0,r,0,1);
+      if(progress>.015){
+        ctx.save();ctx.translate(j.x,j.y);
+        if(progress>=.999){drawIris(ctx,0,0,r,0,1);}
+        else {
+          if(progress>.145){
+            // Texture follows the growth front, rooted in the same fracture coordinates.
+            ctx.drawImage(growingIrisArt(progress),-r,-r,r*2,r*2);
+          }
+          growIrisVeins(ctx,r,smooth((progress-.015)/.93));
+          drawPupil(ctx,r,progress);
         }
         ctx.restore();
       }
-      if(covers&&emerge>=.999&&!irisPulse&&!infinity.interactive){
+      if(covers&&progress>=.999&&!irisPulse&&!infinity.interactive){
         irisPulse=setTimeout(()=>{irisPulse=0;if(infinity&&infinity.journey===j)requestInfinityPaint();},70);
       }
     }
@@ -2779,7 +2851,7 @@ function c17OpenDrawingWall() {
       // The candy world enters as a small drawing INSIDE the pupil, with the same anchor.
       if(p&&j.z<4){
         const r=p.r0*p.z*j.z;
-        drawIris(ctx,j.x,j.y,r,.32*Math.log(p.z),1-smooth((j.z-2.0)/2));
+        drawIris(ctx,j.x,j.y,r,0,1-smooth((j.z-2.0)/2));
       }
       const v=villageTransform(j);
       ctx.globalAlpha=smooth((t+.015)/.58);
@@ -2787,10 +2859,146 @@ function c17OpenDrawingWall() {
       renderHousePage(ctx,j,smooth(Math.log(doorFactor)/Math.log(2.9)));
       ctx.globalAlpha=1;
     }
+    // R13 — 17 SHADOW LOCK. Coordinates are traced from Charlotte's original card,
+    // in the original 1080 x 1440 photo. The photo is never retouched.
+    const shadowSpec={
+      card:[[102,112],[964,128],[965,989],[50,955]],cx:506,cy:548,unit:300,cam:5.8,
+      outlines:[
+        [[289,417],[422,415],[435,430],[442,455],[441,714],[430,740],[412,754],[386,759],[355,752],[340,734],[332,507],[315,497],[277,478],[270,465],[270,442],[276,426]],
+        [[560,415],[790,422],[813,430],[823,449],[821,464],[811,485],[770,555],[685,722],[665,751],[638,761],[613,756],[592,744],[573,727],[569,710],[585,680],[680,509],[565,502],[545,494],[534,478],[530,458],[528,438],[536,425],[552,418]]
+      ],
+      limit:20,tolerance:.20
+    };
+    let shadowFaces=null;
+    function makeShadowFaces(){
+      if(shadowFaces)return shadowFaces;
+      const out=[],{outlines,cx,cy,unit,cam}=shadowSpec;
+      for(let n=0;n<outlines.length;n++){
+        const poly=outlines[n],z=n===0?-.33:.31,depth=n===0?.44:.34;
+        const center=poly.reduce((a,p)=>[a[0]+p[0]/poly.length,a[1]+p[1]/poly.length],[0,0]);
+        const ring=(zz,shrink)=>poly.map(p=>[
+          (center[0]+(p[0]-center[0])*shrink-cx)/unit*(cam+z)/cam,
+          (center[1]+(p[1]-center[1])*shrink-cy)/unit*(cam+z)/cam,zz
+        ]);
+        const rings=[ring(z,.975),ring(z+.052,1),ring(z+depth-.055,1),ring(z+depth,.975)];
+        out.push({v:rings[0],type:'front'},{v:rings[3].slice().reverse(),type:'back'});
+        for(let k=0;k<3;k++)for(let i=0;i<poly.length;i++){
+          const next=(i+1)%poly.length;
+          out.push({v:[rings[k][i],rings[k][next],rings[k+1][next],rings[k+1][i]],type:k===1?'side':'bevel'});
+        }
+      }
+      shadowFaces=out;return out;
+    }
+    function rotateShadow(v,yaw,pitch){
+      const [x,y,z]=v,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+      const X=x*cy+z*sy,Z=z*cy-x*sy;
+      return [X,y*cp-Z*sp,y*sp+Z*cp];
+    }
+    function projectShadow(v,cx,cy,s){
+      const f=shadowSpec.cam/(shadowSpec.cam+v[2]);
+      return [cx+v[0]*s*f,cy+v[1]*s*f];
+    }
+    function faceNormal(v){
+      const a=v[0],b=v[1],c=v[2],x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],t=c[1]-a[1],q=c[2]-a[2];
+      const n=[y*q-z*t,z*u-x*q,x*t-y*u],l=Math.hypot(...n)||1;return n.map(a=>a/l);
+    }
+    function shadowPose(j,w,h){
+      const t=clamp(Math.log(j.z)/Math.log(j.limit),0,1),age=j.solvedAt===null?0:Math.max(0,performance.now()-j.solvedAt),set=smooth(age/460);
+      const s=Math.min(w,h)*.30*Math.pow(j.z/j.limit,.94);
+      const fx=j.x+(w/2-j.x)*smooth((t-.30)/.70),fy=j.y+(h/2-j.y)*smooth((t-.30)/.70);
+      return {s,x:fx,y:fy,yaw:j.yaw*(1-set),pitch:j.pitch*(1-set),age,t};
+    }
+    function renderCharlotteCard(ctx,x,y,s,reveal,alpha){
+      if(!charlotte17Ready||reveal<=0||alpha<=0)return;
+      const q=s/shadowSpec.unit;
+      ctx.save();ctx.translate(x,y);ctx.scale(q,q);ctx.translate(-shadowSpec.cx,-shadowSpec.cy);
+      polygonPath(ctx,shadowSpec.card);ctx.clip();
+      // The paper grows outward behind the white metal. Reveal the original paper fibres,
+      // handmade edges, colours and digits; leave the surrounding tabletop in darkness.
+      if(reveal<.999){
+        const points=[];
+        for(let i=0;i<96;i++){const a=i*Math.PI*2/96,f=1+.065*Math.sin(a*7)+.035*Math.sin(a*17);
+          points.push([shadowSpec.cx+Math.cos(a)*760*reveal*f,shadowSpec.cy+Math.sin(a)*760*reveal*f]);}
+        polygonPath(ctx,points);ctx.clip();
+      }
+      ctx.globalAlpha=alpha;ctx.drawImage(charlotte17Image,0,0,1080,1440);ctx.restore();
+    }
+    function renderShadowJourney(ctx,j,w,h){
+      ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+      const {s,x,y,yaw,pitch,age,t}=shadowPose(j,w,h);
+      const locked=j.solvedAt!==null,white=locked?smooth(age/530):0,paper=locked?smooth((age-430)/1150):0,fade=locked?smooth((age-880)/700):0;
+      const f=makeShadowFaces().map(face=>{const v=face.v.map(p=>rotateShadow(p,yaw,pitch));return {v,type:face.type,z:v.reduce((a,p)=>a+p[2],0)/v.length};});
+      const light=[-.55,-.72,-4.4],wallZ=1.85;
+      // Light falls onto a real plane behind the rotating mesh. Each vertex casts a ray.
+      const cast=v=>{const k=(wallZ-light[2])/(v[2]-light[2]);return projectShadow([light[0]+(v[0]-light[0])*k,light[1]+(v[1]-light[1])*k,wallZ],x,y,s);};
+      const illumination=(1-fade)*smooth((t-.08)/.35);
+      if(illumination>.0001){
+        ctx.save();ctx.globalAlpha=illumination;
+        const g=ctx.createRadialGradient(x+s*.32,y+s*.29,s*.05,x+s*.32,y+s*.29,s*2.05);
+        g.addColorStop(0,'#22262a');g.addColorStop(.50,'#171b1e');g.addColorStop(.83,'#080a0c');g.addColorStop(1,'#000');
+        ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+        ctx.fillStyle='#020304';ctx.shadowColor='#030406';ctx.shadowBlur=Math.max(.5,s*.025);
+        for(const face of f){polygonPath(ctx,face.v.map(cast));ctx.fill();}
+        ctx.restore();
+      }
+      if(paper>0)renderCharlotteCard(ctx,x,y,s,paper,1);
+      // Back-to-front depth sorting, bevels, and a fixed light keep the object genuinely 3D.
+      f.sort((a,b)=>b.z-a.z);
+      const mix=(a,b,k)=>Math.round(a+(b-a)*k);
+      ctx.save();ctx.globalAlpha=(1-fade)*smooth(t*3+.17);
+      for(const face of f){
+        let normal=faceNormal(face.v);
+        // Orient all surfaces toward the camera for a stable two-sided metallic response.
+        if(normal[2]>0)normal=normal.map(v=>-v);
+        const diffuse=clamp(-normal[0]*.38-normal[1]*.53-normal[2]*.75,0,1);
+        const bright=face.type==='front'? .43+.44*diffuse:face.type==='bevel'?.30+.63*diffuse:.18+.40*diffuse;
+        const metal=[Math.round(104*bright+34),Math.round(116*bright+36),Math.round(126*bright+39)];
+        const finish=face.type==='front'?[249,247,233]:face.type==='bevel'?[223,224,214]:[173,178,177];
+        const rgb=metal.map((v,i)=>mix(v,finish[i],white));
+        const points=face.v.map(v=>projectShadow(v,x,y,s));
+        polygonPath(ctx,points);ctx.fillStyle='rgb('+rgb.join(',')+')';ctx.fill();
+        if(face.type==='front'){
+          const minY=Math.min(...points.map(p=>p[1])),maxY=Math.max(...points.map(p=>p[1]));
+          const sheen=ctx.createLinearGradient(x,minY,x,maxY+1);
+          sheen.addColorStop(0,'rgba(255,255,255,'+(.24*(1-white))+')');sheen.addColorStop(.43,'rgba(255,255,255,0)');
+          sheen.addColorStop(.70,'rgba(0,0,0,'+(.14*(1-white))+')');sheen.addColorStop(1,'rgba(255,255,255,'+(.12*(1-white))+')');
+          ctx.fillStyle=sheen;ctx.fill();
+        }
+      }
+      ctx.restore();
+      if(locked&&age<1650&&!shadowPulse){
+        shadowPulse=setTimeout(()=>{shadowPulse=0;if(infinity&&infinity.journey===j)requestInfinityPaint();},25);
+      }
+    }
+    function checkShadowLock(j){
+      if(!charlotte17Ready||j.solvedAt!==null||j.z<j.limit*.96)return;
+      if(Math.hypot(j.yaw,j.pitch)<shadowSpec.tolerance){j.solvedAt=performance.now();requestInfinityPaint();}
+    }
+    function panShadow(j,dx,dy,w,h){
+      if(j.solvedAt!==null)return;
+      if(j.z<j.limit*.42){j.x=clamp(j.x+dx,0,w);j.y=clamp(j.y+dy,0,h);return;}
+      j.yaw=((j.yaw+dx*.011+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
+      j.pitch=clamp(j.pitch+dy*.011,-1.48,1.48);
+      checkShadowLock(j);
+    }
+    function shiftShadow(j,logRatio,cx,cy,previousX,previousY,w,h,pinch){
+      if(j.solvedAt!==null&&logRatio>=0)return;
+      const old=j.z,z=clamp(old*Math.exp(logRatio),1,j.limit);
+      if(logRatio<0&&z===1){
+        const remain=logRatio+Math.log(old);
+        if(shadowPulse){clearTimeout(shadowPulse);shadowPulse=0;}
+        infinity.journey={...j.parent};if(remain<0)shiftJourney(remain,cx,cy,cx,cy,w,h,false);return;
+      }
+      if(j.solvedAt!==null&&logRatio<0){j.solvedAt=null;j.yaw=0;j.pitch=0;}
+      aimZoom(j,z,cx,cy,previousX,previousY);
+      j.x=clamp(j.x,0,w);j.y=clamp(j.y,0,h);
+      if(pinch)checkShadowLock(j);
+    }
     function renderJourney(ctx,w,h){
       const j=infinity.journey;if(!j)return false;
       if(j.kind==='iris')renderIrisJourney(ctx,j,w,h);
       else if(j.kind==='house')renderHouseJourney(ctx,j,w,h);
+      else if(j.kind==='shadow')renderShadowJourney(ctx,j,w,h);
       else if(j.kind==='door'){
         const hcam={...j.parent,z:j.parent.z*j.z,x:j.x,y:j.y};
         renderHouseJourney(ctx,hcam,w,h,j.z);
@@ -2802,6 +3010,7 @@ function c17OpenDrawingWall() {
     }
     function journeyPan(dx,dy,w,h){
       const j=infinity.journey;if(!j)return;
+      if(j.kind==='shadow'){panShadow(j,dx,dy,w,h);return;}
       j.x+=dx;j.y+=dy;
       // Prevent accidentally dragging the entire stage irrecoverably out of reach.
       const reach=j.kind==='iris'?j.r0*j.z:villageWidth(j.kind==='door'?{...j.parent,z:j.parent.z*j.z}:j);
@@ -2810,10 +3019,14 @@ function c17OpenDrawingWall() {
     }
     function armDoorGesture(cx,cy){
       const j=infinity&&infinity.journey;
-      if(infinity)infinity.doorArmed=!!(j&&j.kind==='house'&&j.z>=j.limit-1e-6&&pointInDoor(j,cx,cy));
+      if(infinity){
+        infinity.doorArmed=!!(j&&j.kind==='house'&&j.z>=j.limit-1e-6&&pointInDoor(j,cx,cy));
+        infinity.shadowArmed=!!(j&&j.kind==='door'&&j.z>=j.limit-1e-6&&pointInDoor({...j.parent,z:j.parent.z*j.z,x:j.x,y:j.y},cx,cy));
+      }
     }
     function shiftJourney(logRatio,cx,cy,previousX,previousY,w,h,pinch){
       const j=infinity.journey;if(!j)return;
+      if(j.kind==='shadow'){shiftShadow(j,logRatio,cx,cy,previousX,previousY,w,h,pinch);return;}
       const old=j.z,z=clamp(old*Math.exp(logRatio),1,j.limit);
       aimZoom(j,z,cx,cy,previousX,previousY);
       if(logRatio<0&&z===1){
@@ -2841,6 +3054,11 @@ function c17OpenDrawingWall() {
         if(!infinity.doorArmed||!pointInDoor(j,cx,cy))return;
         infinity.doorArmed=false;
         infinity.journey={kind:'door',parent:{...j},x:j.x,y:j.y,z:1,limit:7.5};
+      }else if(j.kind==='door'&&charlotte17Ready&&infinity.shadowArmed){
+        const hcam={...j.parent,z:j.parent.z*j.z,x:j.x,y:j.y};
+        if(!pointInDoor(hcam,cx,cy))return;
+        infinity.shadowArmed=false;
+        infinity.journey={kind:'shadow',parent:{...j},x:cx,y:cy,z:1,limit:shadowSpec.limit,yaw:1.23,pitch:-.64,solvedAt:null};
       }else return;
       shiftJourney(rem,cx,cy,cx,cy,w,h,pinch);
     }
