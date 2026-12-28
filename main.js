@@ -2489,7 +2489,7 @@ function c17OpenDrawingWall() {
 
     }
     function requestPaint() {if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint();});}
-    // Infinity Wall R13: R12 preserved; vascular emerald growth and Charlotte shadow lock.
+    // Infinity Wall R14: high-detail ruin exploration; R13 eye, village, house and shadow lock preserved.
     const rabbit=world.querySelector('.c17-drawing-rabbit');
     let infinity=null, infinityLayer=null, cosmos=null, starCanvas=null, starContext=null, lavaPlanet=null, planetSurface=null, infinityFrame=0, terrainSettle=0;
     const blackDepth=1.45;
@@ -2532,17 +2532,20 @@ function c17OpenDrawingWall() {
     }
     // INFINITY WALL DISCOVERY MAP — edit these two normalized atlas coordinates to relocate the next hidden gate.
     // This spot is cooled basalt beside a fork in the incandescent fracture, NOT tied to screen pixels.
-    const surfaceSite={u:710/1536,v:391/768,reach:.26,maxZoom:16};
-    // INFINITY R12 — DISCOVERY MAP: only one of the ruins has a working emerald.
-    // Positions below are normalized art coordinates; adjust these to relocate the secret gates.
-    // Images are independent assets, not additional full-screen HTML or navigation pages.
-    const ritualSite={u:surfaceSite.u,v:surfaceSite.v,spanX:60,spanY:40,gemX:0.55243,gemY:0.45471,gemRX:0.008,gemRY:0.014};
+    const surfaceSite={u:710/1536,v:391/768,reach:.26,maxZoom:42};
+    // INFINITY R14 — DISCOVERY MAP (private editor coordinates, normalized 0–1).
+    // Four archaeological detail sites; all are inspectable, only the last conceals the emerald.
+    // The emerald never appears on the overview. Pinch deep into a particular fractured slab.
+    const ritualSite={u:surfaceSite.u,v:surfaceSite.v,spanX:60,spanY:40,gemX:0.8051,gemY:0.7048721,gemRX:0.00105,gemRY:0.00185};
+    const ruinDetailPatches=[[0.063151,0.1191406,0.2578125,0.2539062,0,0],[0.6575521,0.1650391,0.15625,0.2138672,1,0],[0.1497396,0.6152344,0.2278646,0.2929688,0,1],[0.7643229,0.671875,0.0800781,0.0976562,1,1]];
+    // Each tile is [left,top,width,height,tileColumn,tileRow]; detail is sampled in world UVs.
     const gemCrop={"x":101,"y":12,"w":1052,"h":1231};
     const villageSpec={"w":1672,"h":941,"house":{"x":1000,"y":529,"w":245}};
     const houseBounds={x:198,y:192,w:738,h:1023};
     const houseSpec={w:1152,h:1340,door:[[439,753],[449,741],[563,732],[576,741],[571,769],[563,791],[567,955],[566,991],[555,1000],[540,992],[457,985],[443,979],[451,936],[440,911],[438,875],[435,831],[439,789]],hinge:567,centerY:865,leaf:{x:430,y:725,w:153,h:285}};
     let ritualImage=null,ritualPixels=null,houseImage=null,housePage=null,doorLeaf=null,irisArt=null,villageImage=null,villageReady=false,irisPulse=0,gemDetailImage=null,gemDetailPixels=null,irisFeather=null;
     let charlotte17Image=null,charlotte17Ready=false,shadowPulse=0;
+    let ruinsDetailImage=null,ruinsDetailPixels=null;
     function prepareJourneyAssets(){
       if(!charlotte17Image){
         const im=new Image();charlotte17Image=im;im.decoding="async";
@@ -2561,8 +2564,22 @@ function c17OpenDrawingWall() {
             c.width=c.height=1;requestInfinityPaint();
           }catch(e){console.warn('Infinity ritual texture unavailable',e);}
         };
-        map.onerror=()=>console.warn('Infinity ritual asset missing: Wall.Infinity.Ruins.R12.PNG');
-        map.src='Wall.Infinity.Ruins.R12.PNG';
+        map.onerror=()=>console.warn('Infinity ritual asset missing: Wall.Infinity.Ruins.R14.PNG');
+        map.src='Wall.Infinity.Ruins.R14.PNG';
+      }
+      if(!ruinsDetailImage){
+        const im=new Image();ruinsDetailImage=im;im.decoding='async';
+        im.onload=()=>{
+          if(ruinsDetailImage!==im||!infinity)return;
+          try{
+            const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+            const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+            ruinsDetailPixels={w:c.width,h:c.height,data:g.getImageData(0,0,c.width,c.height).data};
+            c.width=c.height=1;requestInfinityPaint();
+          }catch(e){console.warn('Infinity ruins detail unavailable',e);}
+        };
+        im.onerror=()=>console.warn('Infinity ruins detail missing: Wall.Infinity.Ruins.Detail.R14.PNG');
+        im.src='Wall.Infinity.Ruins.Detail.R14.PNG';
       }
       if(!gemDetailImage){
         const im=new Image();gemDetailImage=im;im.decoding='async';
@@ -2595,6 +2612,8 @@ function c17OpenDrawingWall() {
       if(charlotte17Image){charlotte17Image.onload=charlotte17Image.onerror=null;charlotte17Image.removeAttribute("src");}
       charlotte17Image=null;charlotte17Ready=false;clearTimeout(shadowPulse);shadowPulse=0;
       if(irisGrowthMask){irisGrowthMask.width=irisGrowthMask.height=1;}irisGrowthMask=irisGrowthField=irisGrowthPixels=null;
+      if(ruinsDetailImage){ruinsDetailImage.onload=ruinsDetailImage.onerror=null;ruinsDetailImage.removeAttribute('src');}
+      ruinsDetailImage=ruinsDetailPixels=null;
       if(ritualImage){ritualImage.onload=ritualImage.onerror=null;ritualImage.removeAttribute('src');}
       if(houseImage){houseImage.onload=houseImage.onerror=null;houseImage.removeAttribute('src');}
       if(villageImage){villageImage.onload=villageImage.onerror=null;villageImage.removeAttribute('src');}
@@ -3335,6 +3354,9 @@ function c17OpenDrawingWall() {
       const pixels=near.pixels.data,map=ps.atlas.levels[0],data=map.data,mw=map.width,mh=map.height;
       const noise=ps.detail,reliefMap=ps.relief||(ps.relief=makeBasaltRelief()),dx=dw/cw,dy=dh/ch,inv=1/radius;
       const ritual=ritualPixels,ritualVisibility=smooth((p.size-540)/420),ru=ritualSite.u*mw,rv=ritualSite.v*mh;
+      const ruinDetail=ruinsDetailPixels,detailStrength=ruinDetail?smooth((z-2.2)/4.6):0,gemReveal=smooth((z-14)/14);
+      // At distant scale, these details are part of the original stone. At high
+      // magnification the same coordinates resolve into real archaeological close-ups.
       // Detail resolves progressively at the density of the rays. It is absent at orbital distance.
       const density=radius/(k*(distance-1))*2*Math.PI/mw;
       const detail=smooth((density-.85)/2.7)*smooth((p.size-530)/210),f1=smooth((density-1.1)/2.2),f2=smooth((density-3.5)/7),f3=smooth((density-10)/18),f4=smooth((density-30)/45);
@@ -3363,16 +3385,47 @@ function c17OpenDrawingWall() {
               artR=da[a00]*aa+da[a10]*ab+da[a01]*ac+da[a11]*ad;
               artG=da[a00+1]*aa+da[a10+1]*ab+da[a01+1]*ac+da[a11+1]*ad;
               artB=da[a00+2]*aa+da[a10+2]*ab+da[a01+2]*ac+da[a11+2]*ad;
-              // Resolve the raw emerald in the same UV coordinates as the low-zoom art.
-              // This preserves the original silhouette, shadows and placement while
-              // newly resolvable internal mineral texture is sampled at native resolution.
-              if(gemDetailPixels&&density>22){
+              // Sample four high-detail investigation sites, feathered at their edges.
+              // Their textures, camera and coordinates never detach from the planet.
+              if(detailStrength>.001){
+                for(const [pl,pt,pw,ph,col,row] of ruinDetailPatches){
+                  if(au<=pl||au>=pl+pw||av<=pt||av>=pt+ph)continue;
+                  const su=(au-pl)/pw,sv=(av-pt)/ph;
+                  const edge=smooth(Math.min(su,1-su,sv,1-sv)/.115)*detailStrength;
+                  const tw=ruinDetail.w,th=ruinDetail.h,da=ruinDetail.data;
+                  const px=col*tw/2+1+su*(tw/2-3),py=row*th/2+1+sv*(th/2-3);
+                  const x0=Math.floor(px),y0=Math.floor(py),x1=x0+1,y1=y0+1,fx=px-x0,fy=py-y0;
+                  const i00=(y0*tw+x0)*4,i10=(y0*tw+x1)*4,i01=(y1*tw+x0)*4,i11=(y1*tw+x1)*4;
+                  const w00=(1-fx)*(1-fy),w10=fx*(1-fy),w01=(1-fx)*fy,w11=fx*fy;
+                  const rr=da[i00]*w00+da[i10]*w10+da[i01]*w01+da[i11]*w11;
+                  const gg=da[i00+1]*w00+da[i10+1]*w10+da[i01+1]*w01+da[i11+1]*w11;
+                  const bb=da[i00+2]*w00+da[i10+2]*w10+da[i01+2]*w01+da[i11+2]*w11;
+                  artR+=(rr-artR)*edge;artG+=(gg-artG)*edge;artB+=(bb-artB)*edge;
+                  break;
+                }
+              }
+              // Resolve small mineral grains and hairline fractures at macro scale,
+              // anchored in the same world coordinates (never screen noise).
+              if(z>7){
+                const f=smooth((z-7)/17),grain=terrainNoise(reliefMap,u*102.7+7,v*109.1+31)-.5;
+                const micro=terrainNoise(noise,u*410.3+83,v*427.2+19)-.5;
+                const luma=(artR+artG+artB)/3,weight=smooth((luma-14)/48)*(1-smooth((luma-153)/70));
+                const lift=(grain*15+micro*6)*weight*f;
+                artR+=lift;artG+=lift;artB+=lift;
+              }
+              // The single emerald belongs to a dark fracture, not a glowing beacon.
+              // No green appears until deep magnification of the actual cavity.
+              if(gemDetailPixels&&ruinsDetailPixels&&gemReveal>.001){
                 const gu=(au-ritualSite.gemX)/(ritualSite.gemRX*2)+.5,gv=(av-ritualSite.gemY)/(ritualSite.gemRY*2)+.5;
                 if(gu>=0&&gu<=1&&gv>=0&&gv<=1){
                   const gd=gemDetailPixels,xx=clamp(Math.round(gemCrop.x+gu*gemCrop.w),0,gd.w-1),yy=clamp(Math.round(gemCrop.y+gv*gemCrop.h),0,gd.h-1),ii=(yy*gd.w+xx)*4;
                   const gr=gd.data[ii],gg=gd.data[ii+1],gb=gd.data[ii+2];
-                  const blend=smooth((density-22)/35)*smooth((artG-artR-3)/32)*smooth((gg-12)/23);
-                  artR+=(gr-artR)*blend;artG+=(gg-artG)*blend;artB+=(gb-artB)*blend;
+                  // Ignore the source's black background. The gem itself resolves
+                  // from near-dark mineral colour to the exact original green at close range.
+                  const cavity=smooth((85-(artR+artG+artB)/3)/55);
+                  const blend=gemReveal*cavity*smooth((Math.max(gr,gg,gb)-7)/29)*smooth((gg-gr-1)/13);
+                  const lit=.40+.60*smooth((z-42)/30);
+                  artR+=(gr*lit-artR)*blend;artG+=(gg*lit-artG)*blend;artB+=(gb*lit-artB)*blend;
                 }
               }
               // Interior rays are already detailed photographic terrain: no extra
@@ -3551,9 +3604,9 @@ function c17OpenDrawingWall() {
       }else{
         limitLocal(l,w,h);
         const remaining=logRatio-Math.log(z/old);
-        if(z>=surfaceSite.maxZoom-1e-6&&remaining>.000001&&pinch&&ritualPixels){
+        if(z>=surfaceSite.maxZoom-1e-6&&remaining>.000001&&pinch&&ritualPixels&&ruinsDetailPixels&&gemDetailPixels){
           const p=localGem(l);
-          if(p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&Math.hypot((cx-p.x)/Math.max(12,p.rx*1.22),(cy-p.y)/Math.max(12,p.ry*1.22))<=1){
+          if(p&&p.x>=0&&p.x<=w&&p.y>=0&&p.y<=h&&Math.hypot((cx-p.x)/Math.max(8,p.rx*.76),(cy-p.y)/Math.max(8,p.ry*.76))<=1){
             infinity.journey=startEmerald(l,w,h);
             if(infinity.journey)shiftJourney(remaining,cx,cy,cx,cy,w,h,pinch);
           }
